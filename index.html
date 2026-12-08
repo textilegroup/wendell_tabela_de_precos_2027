@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WGI — Lista de Preços</title>
+<title>WGI — Lista de Preços 2027</title>
 <meta name="color-scheme" content="light dark">
 <script src="https://textilegroup.github.io/wendell-users/guard.js"
         data-app="precos" data-barra="nao"></script>
@@ -392,6 +392,33 @@ td.coef-readonly{background:var(--sunk); color:var(--ink-2); font-weight:600;}
   table.coef-table input{font-size:10.5px; padding:3px 1px;}
   .coef-top-field input{width:78px;}
 }
+/* 2027: cabeçalho de cada tabela com olho (Representante vê?) e excluir */
+.coef-th{display:flex; align-items:center; justify-content:center; gap:3px; flex-wrap:wrap;}
+.coef-th-btn{border:0; background:transparent; color:var(--ink-3); cursor:pointer;
+  padding:2px 3px; border-radius:5px; line-height:1; font:inherit; font-size:11px;}
+.coef-th-btn:hover:not(:disabled){background:var(--line-2); color:var(--ink);}
+.coef-th-btn .ico{width:14px; height:14px; vertical-align:-3px;}
+.coef-th-btn.coef-eye{color:var(--pos, #3E7B57);}
+.coef-th-btn.coef-eye.off{color:var(--neg);}
+.coef-th-btn:disabled{opacity:.28; cursor:default;}
+table.coef-table th.coef-col-oculta{background:repeating-linear-gradient(135deg, var(--sunk), var(--sunk) 6px, var(--line-2) 6px, var(--line-2) 7px);}
+table.coef-table td.coef-col-oculta input{opacity:.75;}
+.coef-col-tag{display:block; font-size:8px; letter-spacing:.04em; color:var(--neg); margin-top:1px;}
+.coef-col-tag.on{color:var(--ink-3);}
+.coef-add{margin-left:8px; align-self:center; padding:6px 12px; font-size:11px;}
+/* Coluna-guia do desconto máximo do Representante: azul e tracejada,
+   para não ser confundida com um preço de tabela. */
+th.guia-col{color:var(--s3) !important; background:color-mix(in srgb, var(--s3) 9%, var(--sunk)) !important;
+  border-left:1px dashed var(--s3) !important; border-right:1px dashed var(--s3) !important; cursor:help;}
+th.guia-col .tier-pct{color:var(--s3);}
+td.guia-col{color:var(--s3); font-style:italic; font-weight:600;
+  background:color-mix(in srgb, var(--s3) 6%, transparent);
+  border-left:1px dashed color-mix(in srgb, var(--s3) 55%, transparent);
+  border-right:1px dashed color-mix(in srgb, var(--s3) 55%, transparent);}
+td.guia-col .guia-m{display:block; font-size:10px; font-weight:500; opacity:.85;}
+.foco-tier.foco-guia{background:color-mix(in srgb, var(--s3) 7%, transparent); border-top:1px dashed var(--s3);}
+.foco-tier.foco-guia .ft-name, .foco-tier.foco-guia .ft-price, .foco-tier.foco-guia .ft-tag{color:var(--s3); font-style:italic;}
+.tier-oculta{width:11px; height:11px; vertical-align:-1px; margin-left:3px; color:var(--neg);}
 .coef-hint{font-size:11px; color:var(--ink-3); margin:11px 0 0; line-height:1.45;}
 .coef-reset{margin-top:0;}
 
@@ -1899,7 +1926,6 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
         <span class="field-label" id="txt-icmsLabel">ICMS</span>
         <div class="segmented" id="icmsSeg">
           <button data-val="18" class="active">18%</button>
-          <button data-val="17">17%</button>
           <button data-val="4">4%</button>
         </div>
       </div>
@@ -1998,7 +2024,7 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
   </div>
 </div>
 
-<script id="app-data" type="application/json">{"meta":{"moeda":"R$ (BRL)","frete":"C.I.F.: SC>SC mín. R$3.000,00 | SC>Sul/Sudeste mín. R$5.000,00 | Demais regiões: F.O.B.","impostos_inclusos":"ICMS, PIS/COFINS","impostos_a_incluir":"IPI, quando incidir","prazo_pgto":"60 dias (média)","usd_brl":5.1065},"meta_en":{"frete":"C.I.F.: SC>SC min. R$3,000.00 | SC>South/Southeast min. R$5,000.00 | Other regions: F.O.B.","impostos_inclusos":"ICMS, PIS/COFINS","impostos_a_incluir":"IPI, when applicable","prazo_pgto":"60 days (average)"},"products":[{"cat":"8. Malhas","code":"8J50PE 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8J45PAEA9 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8J45PAEA9 9800","color":"Preta","ipi":0.0325},{"cat":"8. Malhas","code":"8I55PAEA9 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8I55PAEA9 9800","color":"Preta","ipi":0.0325},{"cat":"8. Malhas","code":"8I60PAW 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8J65PAEA9 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8J65PAEA9 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA30PAEA 0000","color":"Branco Óptico","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA30PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA45PAEA 0000","color":"Branco Óptico","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA45PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA55PAEA 0000","color":"Branco Óptico","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB45PAEA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB45PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB55PAEA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB55PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB70PAEA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB70PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB90PA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB90PA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FC45PAEA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FC45PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FE40PA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FE40PA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7GCP120HP 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7GCP140HP 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7GCP120HPF 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7GCP140HPF 0100","color":"Branca","ipi":0.0325},{"cat":"6. Nãotecidas","code":"6A30PE 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A60PE 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A25PAEA 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A25PAEA 4800","color":"Grafite","ipi":0},{"cat":"6. Nãotecidas","code":"6A30PAEA 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A30PAEA 4800","color":"Grafite","ipi":0},{"cat":"6. Nãotecidas","code":"6A40PAEA 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A40PAEA 4800","color":"Grafite","ipi":0},{"cat":"6. Nãotecidas","code":"6A60PAEA 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A60PAEA 4800","color":"Grafite","ipi":0},{"cat":"9. Especiais","code":"WENFUSE15 0100","color":"Branca","ipi":0},{"cat":"9. Especiais","code":"SOLVY 0100","color":"Branca","ipi":0},{"cat":"7. Tecidas","code":"7FB40PAEA 0100","color":"Branca","ipi":0},{"cat":"7. Tecidas","code":"7FB40PAEA 9800","color":"Preta","ipi":0}],"params":{"repr18":{"label":"Representante","label_en":"Sales rep","icms":0.18,"pis":0.0925,"date":"MAR/26","note":"Tabela vigente","note_en":"Current price list","margins":[null,null,null,null],"commissions":[null,null,null,null]},"ger18":{"label":"Gerencial","label_en":"Management","icms":0.18,"pis":0.0925,"date":"MAR/26","note":"Faturamento dentro do estado","note_en":"In-state invoicing","margins":[null,null,null,null,null],"commissions":[null,null,null,null,null]},"repr17":{"label":"Representante","label_en":"Sales rep","icms":0.17,"pis":0.0925,"date":"MAR/26","note":"Tabela vigente","note_en":"Current price list","margins":[null,null,null,null],"commissions":[null,null,null,null]},"ger17":{"label":"Gerencial","label_en":"Management","icms":0.17,"pis":0.0925,"date":"MAR/26","note":"Faturamento dentro do estado","note_en":"In-state invoicing","margins":[null,null,null,null,null],"commissions":[null,null,null,null,null]},"repr4":{"label":"Representante","label_en":"Sales rep","icms":0.04,"pis":0.0925,"date":"MAR/26","note":"Tabela vigente","note_en":"Current price list","margins":[null,null,null,null],"commissions":[null,null,null,null]},"ger4":{"label":"Gerencial","label_en":"Management","icms":0.04,"pis":0.0925,"date":"MAR/26","note":"Faturamento dentro do estado","note_en":"In-state invoicing","margins":[null,null,null,null,null],"commissions":[null,null,null,null,null]}}}</script>
+<script id="app-data" type="application/json">{"meta":{"moeda":"R$ (BRL)","frete":"C.I.F.: SC>SC mín. R$3.000,00 | SC>Sul/Sudeste mín. R$5.000,00 | Demais regiões: F.O.B.","impostos_inclusos":"ICMS, PIS/COFINS","impostos_a_incluir":"IPI, quando incidir","prazo_pgto":"60 dias (média)","usd_brl":5.1065},"meta_en":{"frete":"C.I.F.: SC>SC min. R$3,000.00 | SC>South/Southeast min. R$5,000.00 | Other regions: F.O.B.","impostos_inclusos":"ICMS, PIS/COFINS","impostos_a_incluir":"IPI, when applicable","prazo_pgto":"60 days (average)"},"products":[{"cat":"8. Malhas","code":"8J50PE 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8J45PAEA9 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8J45PAEA9 9800","color":"Preta","ipi":0.0325},{"cat":"8. Malhas","code":"8I55PAEA9 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8I55PAEA9 9800","color":"Preta","ipi":0.0325},{"cat":"8. Malhas","code":"8I60PAW 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8J65PAEA9 0100","color":"Branca","ipi":0.0325},{"cat":"8. Malhas","code":"8J65PAEA9 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA30PAEA 0000","color":"Branco Óptico","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA30PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA45PAEA 0000","color":"Branco Óptico","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA45PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FA55PAEA 0000","color":"Branco Óptico","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB45PAEA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB45PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB55PAEA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB55PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB70PAEA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB70PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB90PA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FB90PA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FC45PAEA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FC45PAEA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7FE40PA 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7FE40PA 9800","color":"Preta","ipi":0.0325},{"cat":"7. Tecidas","code":"7GCP120HP 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7GCP140HP 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7GCP120HPF 0100","color":"Branca","ipi":0.0325},{"cat":"7. Tecidas","code":"7GCP140HPF 0100","color":"Branca","ipi":0.0325},{"cat":"6. Nãotecidas","code":"6A30PE 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A60PE 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A25PAEA 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A25PAEA 4800","color":"Grafite","ipi":0},{"cat":"6. Nãotecidas","code":"6A30PAEA 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A30PAEA 4800","color":"Grafite","ipi":0},{"cat":"6. Nãotecidas","code":"6A40PAEA 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A40PAEA 4800","color":"Grafite","ipi":0},{"cat":"6. Nãotecidas","code":"6A60PAEA 0100","color":"Branca","ipi":0},{"cat":"6. Nãotecidas","code":"6A60PAEA 4800","color":"Grafite","ipi":0},{"cat":"9. Especiais","code":"WENFUSE15 0100","color":"Branca","ipi":0},{"cat":"9. Especiais","code":"SOLVY 0100","color":"Branca","ipi":0},{"cat":"7. Tecidas","code":"7FB40PAEA 0100","color":"Branca","ipi":0},{"cat":"7. Tecidas","code":"7FB40PAEA 9800","color":"Preta","ipi":0}],"params":{"repr18":{"label":"Representante","label_en":"Sales rep","icms":0.18,"pis":0.0925,"date":"MAR/26","note":"Tabela vigente","note_en":"Current price list","margins":[null,null,null,null],"commissions":[null,null,null,null],"tabelas":[1,2,3,4]},"ger18":{"label":"Gerencial","label_en":"Management","icms":0.18,"pis":0.0925,"date":"MAR/26","note":"Faturamento dentro do estado","note_en":"In-state invoicing","margins":[null,null,null,null,null],"commissions":[null,null,null,null,null],"visivel":[true,true,true,true,false]},"repr4":{"label":"Representante","label_en":"Sales rep","icms":0.04,"pis":0.0925,"date":"MAR/26","note":"Tabela vigente","note_en":"Current price list","margins":[null,null,null,null],"commissions":[null,null,null,null],"tabelas":[1,2,3,4]},"ger4":{"label":"Gerencial","label_en":"Management","icms":0.04,"pis":0.0925,"date":"MAR/26","note":"Faturamento dentro do estado","note_en":"In-state invoicing","margins":[null,null,null,null,null],"commissions":[null,null,null,null,null],"visivel":[true,true,true,true,false]}}}</script>
 
 <script type="module">
 // A Central de Acesso (guard.js, no <head>) cuida do login e entrega um
@@ -2022,6 +2048,15 @@ await APP.pronto;
 const supabase = APP.sb;
 const MODO_GER = APP.eAdmin();   // senha de gestao => modulo Gerencia
 const PRECOS = {};               // precos prontos por ICMS (representante)
+// Tabela 2027: as linhas de coeficientes têm chave própria no banco
+// (ger18_2027, repr4_2027...), separadas das da tabela anterior, que segue
+// intacta. Dentro do app as chaves continuam ger18/repr18/ger4/repr4.
+const SUFIXO_2027 = '_2027';
+const ICMS_LISTA = ['18','4'];   // ICMS 17% saiu na tabela 2027
+const MAX_TABELAS = 5, MIN_TABELAS = 1;
+// Desconto máximo que o Representante pode dar sobre o "Preço" (1ª coluna).
+// Aparece só na Gerencial, como guia — não é aplicado a nenhum preço.
+const DESCONTO_MAX_REPR = 0.15;
 
 const DATA = JSON.parse(document.getElementById('app-data').textContent);
 
@@ -2082,7 +2117,7 @@ async function loadFromSupabase(){
     if(MODO_GER){
       // Gerência recebe tudo: custo, margens e comissões, para o painel de
       // coeficientes e a simulação.
-      const { data, error } = await supabase.rpc('wgi_precos_ger');
+      const { data, error } = await supabase.rpc('wgi_precos_ger_2027');
       if(error) throw error;
 
       DATA.products = (data.products || []).map(p=>({
@@ -2108,7 +2143,20 @@ async function loadFromSupabase(){
           DATA.params[key].margins = row.margins;
           DATA.params[key].commissions = row.commissions;
           DATA.params[key].adjust = row.adjust || row.margins.map(()=>0);
+          // Representante: quais tabelas da Gerencial ele enxerga (1 = Tabela 1)
+          if(Array.isArray(row.tabelas)) DATA.params[key].tabelas = row.tabelas.map(Number);
         }
+      });
+      // O olho de cada coluna da Gerencial sai da lista de tabelas do
+      // Representante gravada no banco.
+      ICMS_LISTA.forEach(i=>{
+        const g = DATA.params['ger'+i], r = DATA.params['repr'+i];
+        if(!g) return;
+        const nr = (r && Array.isArray(r.margins)) ? r.margins.length : 4;
+        const tabs = (r && Array.isArray(r.tabelas) && r.tabelas.length === nr)
+          ? r.tabelas : Array.from({length:nr}, (_,j)=>j+1);
+        g.visivel = g.margins.map((_,j)=> tabs.indexOf(j+1) >= 0);
+        if(r) r.tabelas = tabs.slice();
       });
       setDbStatus('Gerência — ' + DATA.products.length + ' produtos e ' +
                   Object.keys(data.params||{}).length + ' versões carregados.', true);
@@ -2116,9 +2164,9 @@ async function loadFromSupabase(){
     } else {
       // Representante recebe o preço pronto. Custo e margem não saem do
       // servidor: não há o que vazar no navegador dele.
-      const icmsList = ['18','17','4'];
+      const icmsList = ICMS_LISTA;
       const respostas = await Promise.all(
-        icmsList.map(i => supabase.rpc('wgi_precos_repr', { p_icms: i }))
+        icmsList.map(i => supabase.rpc('wgi_precos_repr_2027', { p_icms: i }))
       );
       respostas.forEach((r,idx)=>{
         if(r.error) throw r.error;
@@ -2128,6 +2176,10 @@ async function loadFromSupabase(){
         if(DATA.params[k]){
           DATA.params[k].commissions = r.data.commissions;
           DATA.params[k].margins = new Array(r.data.tiers).fill(null);
+          // Números das tabelas que a Gerência deixou visíveis (ex.: 1, 2, 4)
+          DATA.params[k].tabelas = (Array.isArray(r.data.tabelas) && r.data.tabelas.length === r.data.tiers)
+            ? r.data.tabelas.map(Number)
+            : Array.from({length:r.data.tiers}, (_,j)=>j+1);
         }
       });
       DATA.products = ordemOriginal((PRECOS['18'].rows || []).map(r=>({
@@ -2162,16 +2214,18 @@ async function loadFromSupabase(){
 async function saveCoefficientsToSupabase(versionKey){
   const p = DATA.params[versionKey];
   if(!p) return;
-  // Uma guia por ICMS grava as duas linhas: a de Gerencial, com as 5
-  // tabelas, e a do Representante, com as 4 primeiras.
+  // Uma guia por ICMS grava as duas linhas: a de Gerencial, com todas as
+  // tabelas, e a do Representante, só com as que estão com o olho aberto.
   const chaves = [versionKey];
   const espelho = espelhaRepr(versionKey);
   if(espelho) chaves.push(espelho);
   const agora = new Date().toISOString();
   const linhas = chaves.map(k=>{
     const q = DATA.params[k];
-    return { version_key: k, icms: q.icms, pis: q.pis, margins: q.margins,
-             commissions: q.commissions, adjust: q.adjust, updated_at: agora };
+    return { version_key: k + SUFIXO_2027, icms: q.icms, pis: q.pis, margins: q.margins,
+             commissions: q.commissions, adjust: q.adjust,
+             tabelas: roleOf(k) === 'repr' ? (q.tabelas || null) : null,
+             updated_at: agora };
   });
   const { error } = await supabase.from('wgi_price_coefficients')
     .upsert(linhas, { onConflict: 'version_key' });
@@ -2220,15 +2274,15 @@ let SAVED_PARAMS = JSON.parse(JSON.stringify(DATA.params));
 // As duas linhas de cada ICMS deveriam ter o mesmo markup nas tabelas que
 // as duas visões compartilham. Se não tiverem, o painel passa a mandar
 // (salvar sincroniza) — aqui fica só o aviso no console.
-['18','17','4'].forEach(i=>{
+if(MODO_GER) ICMS_LISTA.forEach(i=>{
   const g = DATA.params['ger'+i], r = DATA.params['repr'+i];
-  if(!g || !r || !Array.isArray(r.margins)) return;
-  const n = r.margins.length;
+  if(!g || !r || !Array.isArray(r.margins) || !Array.isArray(r.tabelas)) return;
+  const idx = r.tabelas.map(n=>n-1);
   const igual = JSON.stringify([r.margins, r.commissions])
-             === JSON.stringify([g.margins.slice(0,n), g.commissions.slice(0,n)]);
+             === JSON.stringify([idx.map(j=>g.margins[j]), idx.map(j=>g.commissions[j])]);
   if(!igual){
     console.warn('[coeficientes] ICMS ' + i + ': Representante e Gerencial '
-      + 'estão diferentes nas tabelas 1-' + n + '. Salvar no painel iguala os dois.');
+      + 'estão diferentes nas tabelas visíveis. Salvar no painel iguala os dois.');
   }
 });
 
@@ -2276,8 +2330,8 @@ const state = {
 };
 
 const PARAM_KEY = {
-  'representante-18':'repr18','representante-17':'repr17','representante-4':'repr4',
-  'gerencia-18':'ger18','gerencia-17':'ger17','gerencia-4':'ger4'
+  'representante-18':'repr18','representante-4':'repr4',
+  'gerencia-18':'ger18','gerencia-4':'ger4'
 };
 
 // As chaves são comparadas em minúsculas; as variações de grafia do
@@ -2291,12 +2345,16 @@ const CAT_EN = { '6. Nãotecidas':'6. Non-wovens', '7. Tecidas':'7. Wovens', '8.
 
 const I18N = {
   pt:{
-    title:"Lista de Preços", subtitle:"Wendell Global Interlining",
+    title:"Lista de Preços 2027", subtitle:"Wendell Global Interlining",
     profileTitle:"Perfil de acesso", moduleLabel:"Módulo",
     repr:"Representante", ger:"Gerencial",
     statusRepr:"Módulo representante — margens ocultas", statusGer:"Módulo gerencial — margens visíveis",
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
+    precoCol:"Preço",
+    guiaCol:"Mín. Repr.", guiaSub:(p)=> 'Preço −' + p,
+    guiaTip:"Guia: menor preço que o Representante pode praticar — Preço com o desconto máximo permitido. Só aparece na Gerencial.",
+    guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", colorCol:"Cor", ipiCol:"IPI", costCol:"Custo", itemsSuffix:"itens",
     cogsCol:"COGS",
     usdPrintTag:"SIMULAÇÃO USD/BRL",
@@ -2382,9 +2440,20 @@ const I18N = {
     printSummary:(mod,icmsTxt,dateTxt,noteTxt)=> mod+' · '+icmsTxt+' · '+dateTxt+' · '+noteTxt,
     viewingLegacy:"Visualizando tabela anterior — Representante 18% (JAN/26)",
     coefTitle:"Coeficientes de Venda por ICMS",
-    coefQuemVe:"Tabelas 1 a 4: Representante · 5: só Gerencial",
-    coefHint:"Ajuste margem, comissão, ICMS e PIS/COFINS de cada ICMS. O markup é o mesmo nas duas visões — o Representante enxerga as tabelas 1 a 4 e a 5 fica só no Gerencial. Os preços são recalculados automaticamente.",
-    coefAjuste:"Ajuste", coefMargem:"Margem", coefComissao:"Comissão", coefVartabs:"Var. entre tabelas",
+    coefQuemVe:(vis,ocu)=> 'Representante vê: ' + (vis.length ? vis.map(precoNome).join(', ') : '—')
+      + (ocu.length ? ' · só Gerencial: ' + ocu.map(precoNome).join(', ') : ''),
+    coefHint:"Ajuste margem, comissão, ICMS e PIS/COFINS de cada ICMS. O markup é o mesmo nas duas visões. Use o olho de cada preço para decidir se o Representante o enxerga, o ✕ para excluir e \"Adicionar preço\" para criar um novo (de 1 a 5 preços). O Representante vê os dele numerados em sequência. Os preços são recalculados automaticamente.",
+    coefVisTip:"Visível para o Representante — clique para ocultar",
+    coefOcuTip:"Só no Gerencial — clique para mostrar ao Representante",
+    coefVisTag:"Repr.", coefOcuTag:"Só Ger.",
+    coefDelTip:"Excluir este preço",
+    coefAdd:"+ Adicionar preço",
+    coefAddTip:"Adiciona um preço no fim, copiando os valores do último (começa oculto ao Representante)",
+    coefMinTabs:"É preciso ter pelo menos 1 preço.",
+    coefMaxTabs:"O máximo é de 5 preços.",
+    coefMinVis:"O Representante precisa ver pelo menos 1 preço.",
+    tierOcultaTip:"Só no Gerencial — o Representante não vê este preço",
+    coefAjuste:"Ajuste", coefMargem:"Margem", coefComissao:"Comissão", coefVartabs:"Var. entre preços",
     coefIcms:"ICMS", coefPis:"PIS/COFINS",
     coefAjusteHint:"\"Ajuste\" não é aplicado na fórmula de preço atual — mantido apenas como referência da planilha original.",
     coefReset:"Restaurar valores originais desta versão",
@@ -2400,12 +2469,16 @@ const I18N = {
     coefNaoPubTexto:"Os preços na tela já são os da simulação; o representante continua vendo os antigos. Salve para publicar, ou descarte para voltar ao que está no ar."
   },
   en:{
-    title:"Price List", subtitle:"Wendell Global Interlining",
+    title:"Price List 2027", subtitle:"Wendell Global Interlining",
     profileTitle:"Access profile", moduleLabel:"Module",
     repr:"Sales rep", ger:"Management",
     statusRepr:"Sales rep module — margins hidden", statusGer:"Management module — margins visible",
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
+    precoCol:"Price",
+    guiaCol:"Rep min.", guiaSub:(p)=> 'Price −' + p,
+    guiaTip:"Guide: lowest price a sales rep may charge — Price with the maximum allowed discount. Management only.",
+    guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"Cost", itemsSuffix:"items",
     cogsCol:"COGS",
     usdPrintTag:"USD/BRL SIMULATION",
@@ -2490,9 +2563,20 @@ const I18N = {
     printSummary:(mod,icmsTxt,dateTxt,noteTxt)=> mod+' · '+icmsTxt+' · '+dateTxt+' · '+noteTxt,
     viewingLegacy:"Viewing previous table — Sales rep 18% (JAN/26)",
     coefTitle:"Sales Coefficients by ICMS",
-    coefQuemVe:"Tables 1 to 4: sales rep · 5: Management only",
-    coefHint:"Adjust margin, commission, ICMS and PIS/COFINS for each ICMS rate. The markup is the same in both views — the sales rep sees tables 1 to 4 and table 5 stays in Management. Every price is recalculated automatically.",
-    coefAjuste:"Adjustment", coefMargem:"Margin", coefComissao:"Commission", coefVartabs:"Var. between tables",
+    coefQuemVe:(vis,ocu)=> 'Sales rep sees: ' + (vis.length ? vis.map(precoNome).join(', ') : '—')
+      + (ocu.length ? ' · Management only: ' + ocu.map(precoNome).join(', ') : ''),
+    coefVisTip:"Visible to sales reps — click to hide",
+    coefOcuTip:"Management only — click to show to sales reps",
+    coefVisTag:"Rep", coefOcuTag:"Mgmt",
+    coefDelTip:"Delete this price",
+    coefAdd:"+ Add price",
+    coefAddTip:"Adds a price at the end, copying the last one (starts hidden from sales reps)",
+    coefMinTabs:"At least 1 price is required.",
+    coefMaxTabs:"The maximum is 5 prices.",
+    coefMinVis:"Sales reps must see at least 1 price.",
+    tierOcultaTip:"Management only — sales reps don't see this price",
+    coefHint:"Adjust margin, commission, ICMS and PIS/COFINS for each ICMS rate. The markup is the same in both views. Use each price's eye to decide whether sales reps see it, ✕ to delete it and \"Add price\" to create one (1 to 5 prices). Sales reps see theirs numbered in sequence. Every price is recalculated automatically.",
+    coefAjuste:"Adjustment", coefMargem:"Margin", coefComissao:"Commission", coefVartabs:"Var. between prices",
     coefIcms:"ICMS", coefPis:"PIS/COFINS",
     coefAjusteHint:"\"Adjustment\" is not applied in the current price formula — kept only as a reference from the original spreadsheet.",
     coefReset:"Restore this version's original values",
@@ -2545,6 +2629,24 @@ function marginFromPrice(cost, icms, pis, price, commission){
 }
 
 function roleOf(key){ return key.indexOf('ger') === 0 ? 'ger' : 'repr'; }
+// Rótulo da coluna i do bloco em tela: "Tabela N", com o número da tabela
+// na Gerencial (o Representante pode ver 1, 2 e 4, sem a 3).
+function tabNum(block, i){ return (block && block.tabelas && block.tabelas[i]) || (i+1); }
+// Rótulo das colunas: a primeira é só "Preço"; as demais seguem a sequência
+// do que está em tela (Preço 2, Preço 3...). O Representante vê as dele
+// numeradas em sequência, mesmo que a Gerência tenha ocultado alguma.
+function precoNome(n){ return n === 1 ? t('precoCol') : t('precoCol') + ' ' + n; }
+function tabNome(block, i){ return precoNome(i + 1); }
+// Guia de desconto: Preço (1ª coluna) com o desconto máximo do Representante,
+// e a margem que sobra nesse preço (comissão do Preço mantida).
+function guiaDesconto(r, block){
+  const base = r.prices ? r.prices[0] : null;
+  if(base === null || base === undefined) return { price:null, margin:null };
+  const price = base * (1 - DESCONTO_MAX_REPR);
+  const margin = (r.cost === null || r.cost === undefined) ? null
+    : marginFromPrice(r.cost, block.icms, block.pis, price, block.commissions[0]);
+  return { price, margin };
+}
 function icmsOf(key){ return key.match(/\d+/)[0]; }
 
 // O servidor devolve as linhas em ordem de código. A tabela sempre foi
@@ -2590,6 +2692,11 @@ function currentBlock(){
     date: p.date,
     note: state.lang==='en' ? p.note_en : p.note,
     margins: p.margins, commissions: p.commissions,
+    // Número de cada coluna (o Representante pode ver, p.ex., Tabelas 1, 2 e 4)
+    tabelas: (roleOf(key) === 'repr' && Array.isArray(p.tabelas) && p.tabelas.length === p.margins.length)
+      ? p.tabelas : p.margins.map((_,i)=>i+1),
+    // Olho de cada coluna (só nas versões de Gerencial)
+    visivel: (roleOf(key) === 'ger' && Array.isArray(p.visivel)) ? p.visivel : null,
     icms: p.icms, pis: p.pis, // idem — usados na simulação de preço/margem
     rows, isLegacy:false
   };
@@ -2621,17 +2728,29 @@ function versionLabelFor(key){
 // quantas tabelas cada uma enxerga. A guia edita a versão de Gerencial
 // (5 tabelas) e copia as primeiras para a do Representante, que é quem o
 // servidor entrega a ele.
+// Olho de cada coluna, sempre do tamanho da tabela e com ao menos uma aberta.
+function visivelDe(g){
+  const n = g.margins.length;
+  const v = (Array.isArray(g.visivel) ? g.visivel : []).slice(0, n).map(x=>x !== false);
+  while(v.length < n) v.push(false);
+  if(n && !v.some(Boolean)) v[0] = true;
+  return v;
+}
 function espelhaRepr(gerKey){
   if(String(gerKey).indexOf('ger') !== 0) return null;
   const rKey = 'repr' + String(gerKey).slice(3);
   const g = DATA.params[gerKey], r = DATA.params[rKey];
   if(!g || !r) return null;
-  const n = (r.margins || []).length || 4;
+  g.visivel = visivelDe(g);
+  const idx = [];
+  g.visivel.forEach((v,i)=>{ if(v) idx.push(i); });
+  const adj = g.adjust || g.margins.map(()=>0);
   r.icms        = g.icms;
   r.pis         = g.pis;
-  r.margins     = g.margins.slice(0, n);
-  r.commissions = g.commissions.slice(0, n);
-  r.adjust      = (g.adjust || g.margins.map(()=>0)).slice(0, n);
+  r.margins     = idx.map(i=>g.margins[i]);
+  r.commissions = idx.map(i=>g.commissions[i]);
+  r.adjust      = idx.map(i=>adj[i] || 0);
+  r.tabelas     = idx.map(i=>i+1);
   return rKey;
 }
 
@@ -2686,7 +2805,18 @@ function renderCoefPanel(){
   for(let i=0;i<n;i++){ cols += '<col>'; }
   cols += '</colgroup>';
   let thead = '<thead><tr><th></th>';
-  for(let i=0;i<n;i++){ thead += '<th>'+t('tableCol')+' '+(i+1)+'</th>'; }
+  const vis = visivelDe(p);
+  const oculta = i => vis[i] ? '' : ' coef-col-oculta';
+  for(let i=0;i<n;i++){
+    thead += '<th class="'+oculta(i).trim()+'"><span class="coef-th">'
+      + '<span>'+precoNome(i+1)+'</span>'
+      + '<button type="button" class="coef-th-btn coef-eye'+(vis[i]?'':' off')+'" data-index="'+i+'"'
+      +   ' aria-pressed="'+(vis[i]?'true':'false')+'" title="'+escAttr(vis[i]?t('coefVisTip'):t('coefOcuTip'))+'">'
+      +   '<svg class="ico" aria-hidden="true"><use href="#'+(vis[i]?'i-eye':'i-eye-off')+'"></use></svg></button>'
+      + '<button type="button" class="coef-th-btn coef-del" data-index="'+i+'"'
+      +   (n <= MIN_TABELAS ? ' disabled' : '') + ' title="'+escAttr(t('coefDelTip'))+'">✕</button>'
+      + '</span><span class="coef-col-tag'+(vis[i]?' on':'')+'">'+(vis[i]?t('coefVisTag'):t('coefOcuTag'))+'</span></th>';
+  }
   thead += '</tr></thead>';
 
   let rowAjuste = '<tr><th>'+t('coefAjuste')+'</th>';
@@ -2694,10 +2824,10 @@ function renderCoefPanel(){
   let rowComissao = '<tr><th>'+t('coefComissao')+'</th>';
   let rowVarTabs = '<tr><th>'+t('coefVartabs')+'</th>';
   for(let i=0;i<n;i++){
-    rowAjuste += '<td>'+coefInput(pctInput(p.adjust[i]), 'coef-in', 'data-field="adjust" data-index="'+i+'"')+'</td>';
-    rowMargem += '<td class="coef-yellow">'+coefInput(pctInput(p.margins[i]), 'coef-in', 'data-field="margins" data-index="'+i+'"')+'</td>';
-    rowComissao += '<td>'+coefInput(pctInput(p.commissions[i]), 'coef-in', 'data-field="commissions" data-index="'+i+'"')+'</td>';
-    rowVarTabs += '<td class="coef-readonly">'+pctFmt(varTabs[i])+'%</td>';
+    rowAjuste += '<td class="'+oculta(i).trim()+'">'+coefInput(pctInput((p.adjust||[])[i]||0), 'coef-in', 'data-field="adjust" data-index="'+i+'"')+'</td>';
+    rowMargem += '<td class="coef-yellow'+oculta(i)+'">'+coefInput(pctInput(p.margins[i]), 'coef-in', 'data-field="margins" data-index="'+i+'"')+'</td>';
+    rowComissao += '<td class="'+oculta(i).trim()+'">'+coefInput(pctInput(p.commissions[i]), 'coef-in', 'data-field="commissions" data-index="'+i+'"')+'</td>';
+    rowVarTabs += '<td class="coef-readonly'+oculta(i)+'">'+pctFmt(varTabs[i])+'%</td>';
   }
   rowAjuste += '</tr>'; rowMargem += '</tr>'; rowComissao += '</tr>'; rowVarTabs += '</tr>';
 
@@ -2712,7 +2842,12 @@ function renderCoefPanel(){
       coefInput(pctInput(p.icms), 'coef-in-side', 'data-field="icms"') + '</label>' +
     '<label class="coef-top-field"><span>'+t('coefPis')+' (%)</span>' +
       coefInput(pctInput(p.pis), 'coef-in-side', 'data-field="pis"') + '</label>' +
-    '<span class="coef-top-note">' + t('coefQuemVe') + '</span>';
+    '<span class="coef-top-note">' + escAttr(t('coefQuemVe')(
+        vis.map((v,i)=>v ? i+1 : 0).filter(Boolean),
+        vis.map((v,i)=>v ? 0 : i+1).filter(Boolean))) + '</span>' +
+    '<button type="button" class="btn btn-ghost coef-add" id="coefAddBtn"'
+      + (n >= MAX_TABELAS ? ' disabled' : '') + ' title="'+escAttr(n >= MAX_TABELAS ? t('coefMaxTabs') : t('coefAddTip'))+'">'
+      + escAttr(t('coefAdd')) + '</button>';
 
   table.querySelectorAll('.coef-in').forEach(inp=>{
     inp.addEventListener('change', onCoefChange);
@@ -2720,6 +2855,14 @@ function renderCoefPanel(){
   side.querySelectorAll('.coef-in-side').forEach(inp=>{
     inp.addEventListener('change', onCoefChange);
   });
+  table.querySelectorAll('.coef-eye').forEach(b=>{
+    b.addEventListener('click', ()=> coefToggleVisivel(parseInt(b.dataset.index,10)));
+  });
+  table.querySelectorAll('.coef-del').forEach(b=>{
+    b.addEventListener('click', ()=> coefExcluirTabela(parseInt(b.dataset.index,10)));
+  });
+  const addBtn = document.getElementById('coefAddBtn');
+  if(addBtn) addBtn.addEventListener('click', coefAdicionarTabela);
 
   updateCoefDirtyUI();
 }
@@ -2778,17 +2921,64 @@ function onCoefChange(e){
   renderCoefPanel();   // reformata os campos e recalcula a Var. entre tabelas
 }
 
+// Olho, excluir e adicionar tabela seguem o mesmo caminho dos números:
+// mudam a cópia pendente, e só valem depois de atribuir e salvar.
+function coefEditar(fn){
+  const key = state.coefVersion;
+  if(!coefPendente()){
+    COEF_PEND = { key: key, params: JSON.parse(JSON.stringify(DATA.params[key])) };
+  }
+  const p = COEF_PEND.params;
+  if(!Array.isArray(p.adjust)) p.adjust = p.margins.map(()=>0);
+  p.visivel = visivelDe(p);
+  const ok = fn(p);
+  if(ok) showAdminMsg('', true);
+  if(JSON.stringify(COEF_PEND.params) === JSON.stringify(DATA.params[key])) COEF_PEND = null;
+  renderCoefPanel();
+  return ok;
+}
+function coefToggleVisivel(i){
+  coefEditar(p=>{
+    if(p.visivel[i] && p.visivel.filter(Boolean).length <= 1){
+      showAdminMsg(t('coefMinVis'), false); return false;
+    }
+    p.visivel[i] = !p.visivel[i];
+    return true;
+  });
+}
+function coefExcluirTabela(i){
+  coefEditar(p=>{
+    if(p.margins.length <= MIN_TABELAS){ showAdminMsg(t('coefMinTabs'), false); return false; }
+    ['margins','commissions','adjust','visivel'].forEach(f=>{ p[f].splice(i, 1); });
+    if(!p.visivel.some(Boolean)) p.visivel[0] = true;
+    return true;
+  });
+}
+function coefAdicionarTabela(){
+  coefEditar(p=>{
+    const n = p.margins.length;
+    if(n >= MAX_TABELAS){ showAdminMsg(t('coefMaxTabs'), false); return false; }
+    p.margins.push(n ? p.margins[n-1] : 0.30);
+    p.commissions.push(n ? p.commissions[n-1] : 0);
+    p.adjust.push(0);
+    p.visivel.push(false);
+    return true;
+  });
+}
+
 // Atribuir: a cópia vira o valor corrente e os preços são recalculados.
 document.getElementById('coefBarApply').onclick = ()=>{
   if(!coefPendente()) return;
   DATA.params[COEF_PEND.key] = COEF_PEND.params;
   espelhaRepr(COEF_PEND.key);
   COEF_PEND = null;
+  state.rowCol = {};   // as colunas podem ter mudado de posição
   render();            // renderControls -> renderCoefPanel -> updateCoefDirtyUI
 };
 // Descartar o que foi digitado e ainda não atribuído.
 document.getElementById('coefBarCancel').onclick = ()=>{
   COEF_PEND = null;
+  showAdminMsg('', true);
   renderCoefPanel();
 };
 // Descartar o que já foi atribuído mas não publicado: volta ao que está no ar.
@@ -3053,10 +3243,10 @@ function escAttr(s){
 }
 // Resolve preço, comissão e margem de um item na simulação, nos dois modos.
 // Os padrões foram escolhidos para o ida-e-volta ser exato: sem nada digitado,
-// os dois modos mostram o mesmo preço (o da última tabela) e a mesma margem
-// (a da última tabela menos a comissão).
+// os dois modos mostram o mesmo preço, a mesma comissão e a mesma margem do
+// primeiro preço ("Preço"). Tabela 2027: antes partia da última tabela.
 function simValues(r, block){
-  const last = block.margins.length - 1;
+  const last = 0;   // índice do preço de referência da simulação
   const baseComm = block.commissions[last] || 0;
   const typedC = state.simComms[r.code];
   const comm = (typedC !== undefined && typedC !== null) ? typedC : baseComm;
@@ -3118,7 +3308,7 @@ function simCount(){
 // coluna de simulação.
 function quoteColOptions(block){
   const opts = [];
-  block.margins.forEach((m,i)=>{ opts.push({ value:String(i), label:t('tableCol')+' '+(i+1) }); });
+  block.margins.forEach((m,i)=>{ opts.push({ value:String(i), label:tabNome(block, i) }); });
   if(state.audience === 'gerencia' && !block.isLegacy){
     opts.push({ value:'sim', label:t('quoteSimOption') });
   }
@@ -3137,7 +3327,7 @@ function priceForRow(r, block){
   const sel = rowColOf(r.code, block);
   if(sel === 'sim'){
     const sv = simValues(r, block);
-    return (sv.price === null) ? r.prices[r.prices.length-1] : sv.price;
+    return (sv.price === null) ? r.prices[0] : sv.price;
   }
   return r.prices[parseInt(sel,10)];
 }
@@ -3244,7 +3434,7 @@ function posPorCategoria(){
 // aqui — é uma chamada pequena e evita que a tela discorde do banco.
 async function recarregarProdutos(){
   try{
-    const { data, error } = await supabase.rpc('wgi_precos_ger');
+    const { data, error } = await supabase.rpc('wgi_precos_ger_2027');
     if(error || !data) return false;
     DATA.products = (data.products || []).map(p=>({
       cat: p.cat, code: p.code, color: p.color,
@@ -3270,7 +3460,7 @@ function bindAdmControls(){
       admOcupado = true; btn.classList.add('ocupado');
       const code = btn.dataset.code;
       const novo = btn.dataset.vis !== '1';
-      const { error } = await supabase.rpc('wgi_produto_visivel',
+      const { error } = await supabase.rpc('wgi_produto_visivel_2027',
                                            { p_code: code, p_visivel: novo });
       if(error){ admFalhou(btn, code, error, 'salvar a visibilidade'); return; }
       const prod = (DATA.products || []).find(p=>p.code === code);
@@ -3287,7 +3477,7 @@ function bindAdmControls(){
       if(admOcupado || btn.disabled) return;
       admOcupado = true; btn.classList.add('ocupado');
       const code = btn.dataset.code;
-      const { data, error } = await supabase.rpc('wgi_produto_mover',
+      const { data, error } = await supabase.rpc('wgi_produto_mover_2027',
                                                 { p_code: code, p_direcao: btn.dataset.dir });
       if(error){ admFalhou(btn, code, error, 'mover o produto'); return; }
       if(data && data.movido === false){
@@ -3484,12 +3674,21 @@ function focoFicha(row, block){
       sub += '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(m)+'</span>';
     }
     html += '<div class="foco-tier"><span class="ft-l">'
-         +  '<span class="ft-name">'+t('tableCol')+' '+(i+1)+'</span>'
+         +  '<span class="ft-name">'+tabNome(block, i)+'</span>'
          +  (sub ? '<span class="ft-sub">'+sub+'</span>' : '')
          +  '</span><span class="ft-sep" aria-hidden="true"></span>'
          +  '<span class="ft-price">'+fmtBRL(row.prices[i])
          +  tagUsd(row.prices[i], row)+'</span></div>';
   });
+  if(isGer && !block.isLegacy){
+    const g = guiaDesconto(row, block);
+    html += '<div class="foco-tier foco-guia" title="'+escAttr(t('guiaTip'))+'"><span class="ft-l">'
+         +  '<span class="ft-name">'+escAttr(t('guiaCol'))+'</span>'
+         +  '<span class="ft-sub"><span class="ft-tag">'+escAttr(t('guiaSub')(fmtPct(DESCONTO_MAX_REPR)))+'</span>'
+         +  (g.margin !== null ? '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(g.margin)+'</span>' : '')
+         +  '</span></span><span class="ft-sep" aria-hidden="true"></span>'
+         +  '<span class="ft-price">'+fmtBRL(g.price)+'</span></div>';
+  }
 
   // Custo e simulação são do módulo Gerencial. No Representante a ficha
   // termina nas tabelas — o custo não chega nem ao navegador dele.
@@ -3631,7 +3830,7 @@ function renderFocoIcms(){
   const wrap = document.getElementById('focoIcms');
   if(!campo || !wrap) return;
   campo.hidden = false;
-  wrap.innerHTML = ['18','17','4'].map(v=>
+  wrap.innerHTML = ICMS_LISTA.map(v=>
     '<button type="button" data-val="'+v+'"'+(v===state.icms ? ' class="active"' : '')+'>'
     + v + '%</button>').join('');
   wrap.querySelectorAll('button').forEach(b=>{
@@ -3766,8 +3965,12 @@ function render(){
   const showAdm = showMargin && !block.isLegacy && !quote && !state.tableMode;
   const posCat = showAdm ? posPorCategoria() : {};
   const tierCount = block.margins.length;
-  const tierLabels = block.margins.map((m,i)=> t('tableCol') + ' ' + (i+1));
+  const tierLabels = block.margins.map((m,i)=> tabNome(block, i));
   const shownTiers = block.margins.map((m,i)=>i);
+  // Coluna-guia do desconto máximo do Representante (só Gerencial, nunca no
+  // orçamento nem no PDF).
+  const showGuia = showMargin && !block.isLegacy && !quote;
+  const guiaPct = fmtPct(DESCONTO_MAX_REPR);
 
   // Tanto o orçamento quanto a "tabela em PDF" saem apenas com os itens
   // marcados: são dois documentos diferentes da MESMA seleção.
@@ -3864,9 +4067,17 @@ function render(){
           thead += '<th>'
                 +  colPickBtn(i, codigosEmTela, block)
                 +  tierLabels[i]
+                +  ((showMarginPct && block.visivel && block.visivel[i] === false)
+                     ? '<svg class="ico tier-oculta no-print" aria-label="'+escAttr(t('tierOcultaTip'))+'"><title>'
+                       + escAttr(t('tierOcultaTip')) + '</title><use href="#i-eye-off"></use></svg>' : '')
                 +  (showMarginPct ? '<span class="tier-pct">'+fmtPct(block.margins[i])+'</span>' : '')
                 +  '</th>';
         });
+        if(showGuia){
+          thead += '<th class="guia-col no-print" title="'+escAttr(t('guiaTip'))+'">'
+                +  escAttr(t('guiaCol'))
+                +  '<span class="tier-pct">'+escAttr(t('guiaSub')(guiaPct))+'</span></th>';
+        }
       }
       // Grupo de simulação: fica SEMPRE visível como um grupo recolhido no
       // cabeçalho (nunca some da tabela) e abre/fecha as três colunas no lugar.
@@ -3930,6 +4141,13 @@ function render(){
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
                 +  tagUsd(r.prices[i], r)+'</td>';
           });
+          if(showGuia){
+            const g = guiaDesconto(r, block);
+            tds += '<td class="price guia-col no-print" data-label="'+escAttr(t('guiaCol'))+'"'
+                +  ' title="'+escAttr(t('guiaTip'))+'">'+fmtBRL(g.price)
+                +  (g.margin !== null ? '<span class="guia-m">'+t('guiaMargem')+' '+fmtPct(g.margin)+'</span>' : '')
+                +  '</td>';
+          }
         }
         // Colunas de simulação. A chave no cabeçalho decide quem é entrada:
         // "margem pelo preço" (digita preço -> sai margem) ou "preço pela
@@ -4025,6 +4243,7 @@ function render(){
         cTds += '<td class="commission-value" data-label="'+tierLabels[i]+'">'
              + (c!==null && c!==undefined ? fmtPct(c) : '—') + '</td>';
       });
+      if(showGuia) cTds += '<td class="commission-value guia-col no-print">—</td>';
       // As colunas de simulação não têm comissão definida — ficam vazias,
       // mas precisam existir para o alinhamento das colunas não quebrar.
       if(simAvailable){
