@@ -358,11 +358,22 @@ table.coef-table{
   border-collapse:separate; border-spacing:0;
   background:var(--card); border:1px solid var(--line);
   border-radius:9px; overflow:hidden;
-  width:100%; min-width:0; table-layout:fixed;
+  width:auto; min-width:0; table-layout:fixed;
 }
+/* Markup em coluna: compacto, colunas estreitas e alinhadas */
+table.coef-table col{width:92px;}
+table.coef-table col.coef-rowhead{width:118px !important;}
+table.coef-table tbody th small{font-weight:500; color:var(--ink-3); font-size:9px;}
+table.coef-table input.coef-in{max-width:70px; padding:3px 2px; font-size:11px;}
+table.coef-table td.coef-tax{background:var(--edit-bg);}
+table.coef-table td.coef-tax input{background:var(--edit-bg);}
+table.coef-table td.coef-rep{color:var(--ink-3); font-size:11px;}
+table.coef-table tr.coef-sep > *{border-bottom:1px solid var(--line);}
+table.coef-table tr.coef-total > *{font-weight:700; color:var(--ink);}
+.coef-top{padding:6px 10px; margin-bottom:8px;}
 table.coef-table th, table.coef-table td{
   border-bottom:1px solid var(--line-2); border-right:1px solid var(--line-2);
-  padding:5px 3px; font-size:11.5px; text-align:center; color:var(--ink);
+  padding:3px 4px; font-size:11px; text-align:center; color:var(--ink);
 }
 table.coef-table thead th{
   background:var(--sunk); color:var(--ink-3);
@@ -451,9 +462,9 @@ html.modo-cbs .cmp-tag{background:color-mix(in srgb, var(--s4) 14%, transparent)
 html.modo-cbs header.wgi-header, html.modo-cbs footer.hub-footer,
 html.modo-cbs #viewModeField, html.modo-cbs #cmpField{display:none !important;}
 html.modo-cbs .page{padding-left:6px;}
-th.cbs-col{min-width:70px;}
-td.cbs-col{white-space:nowrap; text-align:right;}
-td.cbs-col .cbs-ibs{margin-left:5px; font-size:10px; opacity:.75;}
+.price-table th.ipi-col, .price-table th.cbs-col{min-width:66px; width:66px;}
+td.cbs-col{white-space:nowrap; text-align:right; font-size:11px;}
+td.cbs-col .cbs-ibs{margin-left:3px; font-size:9.5px; opacity:.75;}
 .tier-oculta{width:11px; height:11px; vertical-align:-1px; margin-left:3px; color:var(--neg);}
 .coef-hint{font-size:11px; color:var(--ink-3); margin:11px 0 0; line-height:1.45;}
 .coef-reset{margin-top:0;}
@@ -1904,12 +1915,13 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
       <div class="coef-top" id="coefSide"></div>
       <div class="coef-scroll"><table class="coef-table" id="coefTable"></table></div>
     </div>
-    <p class="coef-hint" id="txt-coefAjusteHint">"Ajuste" não é aplicado na fórmula de preço atual — mantido apenas como referência da planilha original.</p>
+    <p class="coef-hint" id="txt-coefAjusteHint" hidden></p>
     <div class="coef-alerta" id="coefDirtyMsg" hidden></div>
     <div class="admin-actions">
-      <button class="btn btn-ghost coef-reset" id="coefResetBtn"><span id="txt-coefReset">Restaurar valores originais desta versão</span></button>
+      <button class="btn btn-ghost coef-reset" id="coefResetBtn"><span id="txt-coefReset">Restaurar padrão</span></button>
       <button class="btn btn-ghost" id="coefDiscardBtn" hidden><span id="txt-coefDiscard">Descartar alterações</span></button>
-      <button class="btn btn-primary" id="coefSaveBtn"><span id="txt-coefSave">Salvar alterações</span></button>
+      <button class="btn btn-outline" id="coefSaveBtn"><span id="txt-coefSave">Salvar</span></button>
+      <button class="btn btn-primary" id="coefPubBtn"><span id="txt-coefPub">Publicar</span></button>
     </div>
     <div class="admin-msg" id="adminMsg"></div>
   </section>
@@ -2103,6 +2115,12 @@ const SUFIXO_2027 = '_2027';
 const MODO_CBS = document.documentElement.classList.contains('modo-cbs');
 const SUFIXO = MODO_CBS ? '_cbs' : SUFIXO_2027;
 const CBS_PADRAO = 0.112, IBS_PADRAO = 0.001;
+// Salvar guarda um RASCUNHO (linhas *_rasc, que ninguém mais lê); Publicar
+// copia o rascunho para a versão no ar. PUBLICADO = o que está no ar;
+// RASC = chaves com rascunho salvo e ainda não publicado.
+const SUFIXO_RASC = SUFIXO + '_rasc';
+let PUBLICADO = null;
+let RASC = new Set();
 const ICMS_LISTA = ['18','4'];   // ICMS 17% saiu na tabela 2027
 const MAX_TABELAS = 5, MIN_TABELAS = 1;
 // Desconto máximo que o Representante pode dar sobre o "Preço" (1ª coluna).
@@ -2169,6 +2187,39 @@ function setDbStatus(msg, ok){
 }
 
 // ---------- Carrega produtos e coeficientes do Supabase ----------
+// Aplica coeficientes vindos do banco (publicados ou rascunho) em DATA.params.
+function aplicarParamsServidor(raw){
+  Object.entries(raw).forEach(([key,row])=>{
+    if(DATA.params[key]){
+      DATA.params[key].icms = Number(row.icms);
+      DATA.params[key].pis = Number(row.pis);
+      DATA.params[key].pis2026 = Number(row.pis);   // PIS/COFINS gravado na linha
+      if(MODO_CBS){
+        // No modo CBS o campo "pis" do cálculo carrega CBS + IBS.
+        DATA.params[key].cbs = (row.cbs === null || row.cbs === undefined) ? CBS_PADRAO : Number(row.cbs);
+        DATA.params[key].ibs = (row.ibs === null || row.ibs === undefined) ? IBS_PADRAO : Number(row.ibs);
+        DATA.params[key].pis = DATA.params[key].cbs + DATA.params[key].ibs;
+      }
+      DATA.params[key].margins = row.margins;
+      DATA.params[key].commissions = row.commissions;
+      DATA.params[key].adjust = row.adjust || row.margins.map(()=>0);
+      // Representante: quais tabelas da Gerencial ele enxerga (1 = Tabela 1)
+      if(Array.isArray(row.tabelas)) DATA.params[key].tabelas = row.tabelas.map(Number);
+    }
+  });
+  // O olho de cada coluna da Gerencial sai da lista de tabelas do
+  // Representante gravada no banco.
+  ICMS_LISTA.forEach(i=>{
+    const g = DATA.params['ger'+i], r = DATA.params['repr'+i];
+    if(!g) return;
+    const nr = (r && Array.isArray(r.margins)) ? r.margins.length : 4;
+    const tabs = (r && Array.isArray(r.tabelas) && r.tabelas.length === nr)
+      ? r.tabelas : Array.from({length:nr}, (_,j)=>j+1);
+    g.visivel = g.margins.map((_,j)=> tabs.indexOf(j+1) >= 0);
+    if(r) r.tabelas = tabs.slice();
+  });
+}
+
 async function loadFromSupabase(){
   try{
     if(MODO_GER){
@@ -2193,34 +2244,17 @@ async function loadFromSupabase(){
       }));
       normalizeCategories(DATA.products);
 
-      Object.entries(data.params || {}).forEach(([key,row])=>{
-        if(DATA.params[key]){
-          DATA.params[key].icms = Number(row.icms);
-          DATA.params[key].pis = Number(row.pis);
-          if(MODO_CBS){
-            // No modo CBS o campo "pis" do cálculo carrega CBS + IBS.
-            DATA.params[key].cbs = (row.cbs === null || row.cbs === undefined) ? CBS_PADRAO : Number(row.cbs);
-            DATA.params[key].ibs = (row.ibs === null || row.ibs === undefined) ? IBS_PADRAO : Number(row.ibs);
-            DATA.params[key].pis = DATA.params[key].cbs + DATA.params[key].ibs;
-          }
-          DATA.params[key].margins = row.margins;
-          DATA.params[key].commissions = row.commissions;
-          DATA.params[key].adjust = row.adjust || row.margins.map(()=>0);
-          // Representante: quais tabelas da Gerencial ele enxerga (1 = Tabela 1)
-          if(Array.isArray(row.tabelas)) DATA.params[key].tabelas = row.tabelas.map(Number);
+      aplicarParamsServidor(data.params || {});
+      PUBLICADO = JSON.parse(JSON.stringify(DATA.params));
+      // Rascunho salvo e não publicado: é ele que a Gerência continua editando.
+      try{
+        const rr = await supabase.rpc('wgi_coef_rascunhos', { p_sufixo: SUFIXO });
+        if(!rr.error && rr.data && Object.keys(rr.data).length){
+          const r2 = {};
+          Object.keys(rr.data).forEach(k=>{ if(DATA.params[k]){ r2[k] = rr.data[k]; RASC.add(k); } });
+          aplicarParamsServidor(r2);
         }
-      });
-      // O olho de cada coluna da Gerencial sai da lista de tabelas do
-      // Representante gravada no banco.
-      ICMS_LISTA.forEach(i=>{
-        const g = DATA.params['ger'+i], r = DATA.params['repr'+i];
-        if(!g) return;
-        const nr = (r && Array.isArray(r.margins)) ? r.margins.length : 4;
-        const tabs = (r && Array.isArray(r.tabelas) && r.tabelas.length === nr)
-          ? r.tabelas : Array.from({length:nr}, (_,j)=>j+1);
-        g.visivel = g.margins.map((_,j)=> tabs.indexOf(j+1) >= 0);
-        if(r) r.tabelas = tabs.slice();
-      });
+      }catch(e){ console.warn('Rascunhos indisponíveis:', e); }
       setDbStatus('Gerência — ' + DATA.products.length + ' produtos e ' +
                   Object.keys(data.params||{}).length + ' versões carregados.', true);
 
@@ -2278,9 +2312,10 @@ async function loadFromSupabase(){
 }
 
 // ---------- Grava alterações de volta no Supabase ----------
+// Grava a versão como RASCUNHO (linhas *_rasc). Devolve true se gravou.
 async function saveCoefficientsToSupabase(versionKey){
   const p = DATA.params[versionKey];
-  if(!p) return;
+  if(!p) return false;
   // Uma guia por ICMS grava as duas linhas: a de Gerencial, com todas as
   // tabelas, e a do Representante, só com as que estão com o olho aberto.
   const chaves = [versionKey];
@@ -2289,12 +2324,15 @@ async function saveCoefficientsToSupabase(versionKey){
   const agora = new Date().toISOString();
   const linhas = chaves.map(k=>{
     const q = DATA.params[k];
-    const linha = { version_key: k + SUFIXO, icms: q.icms, margins: q.margins,
-             commissions: q.commissions, adjust: q.adjust,
+    const linha = { version_key: k + SUFIXO_RASC, icms: q.icms, margins: q.margins,
+             commissions: q.commissions, adjust: q.adjust || q.margins.map(()=>0),
              tabelas: roleOf(k) === 'repr' ? (q.tabelas || null) : null,
              updated_at: agora };
-    // Modo CBS grava CBS e IBS; o PIS/COFINS dessas linhas fica como está.
-    if(MODO_CBS){ linha.cbs = q.cbs; linha.ibs = q.ibs; } else { linha.pis = q.pis; }
+    // Modo CBS grava CBS e IBS; o PIS/COFINS da linha é mantido (o banco exige).
+    if(MODO_CBS){
+      linha.cbs = q.cbs; linha.ibs = q.ibs;
+      linha.pis = (q.pis2026 !== undefined && !isNaN(q.pis2026)) ? q.pis2026 : 0.0925;
+    } else { linha.pis = q.pis; }
     return linha;
   });
   const { error } = await supabase.from('wgi_price_coefficients')
@@ -2304,9 +2342,11 @@ async function saveCoefficientsToSupabase(versionKey){
     console.warn('Falha ao salvar coeficientes no Supabase:', detail, error);
     setDbStatus('Falha ao salvar coeficientes. Detalhe: ' + detail, false);
     showAdminMsg(t('saveError'), false);
-  } else {
-    setDbStatus('Coeficientes salvos no Supabase com sucesso.', true);
+    return false;
   }
+  setDbStatus('Rascunho de coeficientes salvo no Supabase.', true);
+  chaves.forEach(k=>RASC.add(k));
+  return true;
 }
 
 // ---------- O catálogo segue a lista de custos ----------
@@ -2429,7 +2469,7 @@ const I18N = {
     cogsCol:"COGS",
     usdPrintTag:"SIMULAÇÃO USD/BRL",
     cogsTip:"Fonte de custo eleita na tabela de custos e a taxa de USD com que ela foi montada. Lançadas no Wendell Custos.",
-    usdBtn:"Simular taxa USD/BRL",
+    usdBtn:"Alterar taxa USD/BRL",
     usdCampo:"Nova taxa", usdTip:"Recalcula cada preço pela taxa do COGS do item e pela nova taxa informada",
     usdLegenda:(t)=> "Em vermelho, abaixo de cada preço: o mesmo preço à taxa USD/BRL "
       + t + " — item a item, pela taxa do COGS de cada um. Não sai no PDF.",
@@ -2529,17 +2569,23 @@ const I18N = {
     cmpLabel:"Tributação", cmpPis:"PIS/COFINS 2026", cmpCbs:"CBS 2027", cmpAmbas:"Ambas",
     cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)",
     coefAjusteHint:"\"Ajuste\" não é aplicado na fórmula de preço atual — mantido apenas como referência da planilha original.",
-    coefReset:"Restaurar valores originais desta versão",
-    coefSave:"Salvar alterações",
-    coefResetConfirm:"Restaurar os valores originais desta versão? As alterações feitas nela serão perdidas.",
-    coefUpdated:"Coeficientes salvos no Supabase — válido para todo mundo agora.",
+    coefReset:"Restaurar padrão",
+    coefSave:"Salvar",
+    coefPub:"Publicar",
+    coefResetConfirm:"Voltar esta versão ao padrão que está publicado? O que não foi publicado será substituído.",
+    coefUpdated:"Salvo. Os representantes ainda veem a versão publicada; clique em Publicar para colocar no ar.",
+    coefPublicado:"Publicado — já vale para todos os usuários.",
+    coefPubErro:"Não foi possível publicar. Confirme se a migração de rascunho/publicação foi aplicada no Supabase.",
+    coefRascTitulo:"Salvo, ainda não publicado.",
+    coefRascTexto:"Os representantes continuam vendo a versão publicada. Clique em Publicar para colocar esta versão no ar.",
+    coefMarkup:"Markup total", coefFator:"Fator × custo", cbsInclusos:"ICMS", cbsAIncluir:"CBS e IBS",
     coefDiscard:"Descartar alterações",
     coefBarTitle:"Simulação em edição",
     coefBarSub:"Os preços ainda não mudaram. Atribua para simular na tabela — e, mesmo depois de atribuir, será preciso salvar para publicar.",
     coefBarApply:"Atribuir mudanças à tabela",
     coefBarCancel:"Descartar",
-    coefNaoPubTitulo:"Atribuído, mas ainda não publicado.",
-    coefNaoPubTexto:"Os preços na tela já são os da simulação; o representante continua vendo os antigos. Salve para publicar, ou descarte para voltar ao que está no ar."
+    coefNaoPubTitulo:"Alterações não salvas.",
+    coefNaoPubTexto:"Os preços na tela já são os da simulação; o representante continua vendo a versão publicada. Salve para guardar o rascunho, publique para colocar no ar, ou descarte."
   },
   en:{
     title:"Price List 2027", subtitle:"Wendell Global Interlining",
@@ -2556,7 +2602,7 @@ const I18N = {
     cogsCol:"COGS",
     usdPrintTag:"USD/BRL SIMULATION",
     cogsTip:"Cost source chosen in the cost list and the USD rate it was built at. Entered in Wendell Custos.",
-    usdBtn:"Simulate USD/BRL rate",
+    usdBtn:"Change USD/BRL rate",
     usdCampo:"New rate", usdTip:"Recalculates each price using the item's COGS rate and the new rate",
     usdLegenda:(t)=> "In red, under each price: the same price at the USD/BRL rate "
       + t + " — item by item, using each one's COGS rate. Not included in the PDF.",
@@ -2655,17 +2701,23 @@ const I18N = {
     cmpLabel:"Taxes", cmpPis:"PIS/COFINS 2026", cmpCbs:"CBS 2027", cmpAmbas:"Both",
     cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)",
     coefAjusteHint:"\"Adjustment\" is not applied in the current price formula — kept only as a reference from the original spreadsheet.",
-    coefReset:"Restore this version's original values",
-    coefSave:"Save changes",
-    coefResetConfirm:"Restore the original values for this version? Changes made to it will be lost.",
-    coefUpdated:"Coefficients saved to Supabase — live for everyone now.",
+    coefReset:"Restore default",
+    coefSave:"Save",
+    coefPub:"Publish",
+    coefResetConfirm:"Restore this version to the published default? Anything not published will be replaced.",
+    coefUpdated:"Saved. Sales reps still see the published version; click Publish to make it live.",
+    coefPublicado:"Published — live for every user now.",
+    coefPubErro:"Could not publish. Check that the draft/publish migration was applied in Supabase.",
+    coefRascTitulo:"Saved, not published yet.",
+    coefRascTexto:"Sales reps still see the published version. Click Publish to make this version live.",
+    coefMarkup:"Total markup", coefFator:"Factor × cost", cbsInclusos:"ICMS", cbsAIncluir:"CBS and IBS",
     coefDiscard:"Discard changes",
     coefBarTitle:"Simulation in progress",
     coefBarSub:"Prices have not changed yet. Apply to simulate on the table — and even after applying, you still have to save to publish.",
     coefBarApply:"Apply changes to the table",
     coefBarCancel:"Discard",
-    coefNaoPubTitulo:"Applied, but not published yet.",
-    coefNaoPubTexto:"The prices on screen are the simulated ones; the sales rep still sees the old ones. Save to publish, or discard to go back to what is live."
+    coefNaoPubTitulo:"Unsaved changes.",
+    coefNaoPubTexto:"The prices on screen are the simulated ones; sales reps still see the published version. Save to keep a draft, publish to make it live, or discard."
   }
 };
 
@@ -2873,6 +2925,7 @@ function renderCoefPanel(){
   document.getElementById('txt-coefAjusteHint').textContent = t('coefAjusteHint');
   document.getElementById('txt-coefReset').textContent = t('coefReset');
   document.getElementById('txt-coefSave').textContent = t('coefSave');
+  document.getElementById('txt-coefPub').textContent = t('coefPub');
   document.getElementById('txt-coefDiscard').textContent = t('coefDiscard');
   document.getElementById('txt-coefBarApply').textContent = t('coefBarApply');
   document.getElementById('txt-coefBarCancel').textContent = t('coefBarCancel');
@@ -2908,34 +2961,45 @@ function renderCoefPanel(){
   }
   thead += '</tr></thead>';
 
-  let rowAjuste = '<tr><th>'+t('coefAjuste')+'</th>';
-  let rowMargem = '<tr><th>'+t('coefMargem')+'</th>';
-  let rowComissao = '<tr><th>'+t('coefComissao')+'</th>';
+  // Markup em coluna: impostos (iguais para a versão inteira: digita-se no
+  // primeiro preço e os demais repetem), comissão e margem de cada preço e,
+  // embaixo, o total do markup e o fator sobre o custo.
+  const impostos = MODO_CBS
+    ? [['icms', t('coefIcms')], ['cbs', t('coefCbs')], ['ibs', t('coefIbs')]]
+    : [['icms', t('coefIcms')], ['pis', t('coefPis')]];
+  const taxa = taxaMarkup(p.icms, p.pis);
+  let linhas = '';
+  impostos.forEach(([f, rot], j)=>{
+    linhas += '<tr class="coef-imposto'+(j === impostos.length-1 ? ' coef-sep' : '')+'"><th>'+rot+' <small>%</small></th>';
+    for(let i=0;i<n;i++){
+      linhas += (i === 0)
+        ? '<td class="coef-tax">'+coefInput(pctInput(p[f]), 'coef-in', 'data-field="'+f+'"')+'</td>'
+        : '<td class="coef-rep'+oculta(i)+'">'+pctFmt(p[f])+'</td>';
+    }
+    linhas += '</tr>';
+  });
+  let rowComissao = '<tr><th>'+t('coefComissao')+' <small>%</small></th>';
+  let rowMargem = '<tr class="coef-sep"><th>'+t('coefMargem')+' <small>%</small></th>';
+  let rowMarkup = '<tr class="coef-total"><th>'+t('coefMarkup')+'</th>';
+  let rowFator = '<tr><th>'+t('coefFator')+'</th>';
   let rowVarTabs = '<tr><th>'+t('coefVartabs')+'</th>';
   for(let i=0;i<n;i++){
-    rowAjuste += '<td class="'+oculta(i).trim()+'">'+coefInput(pctInput((p.adjust||[])[i]||0), 'coef-in', 'data-field="adjust" data-index="'+i+'"')+'</td>';
-    rowMargem += '<td class="coef-yellow'+oculta(i)+'">'+coefInput(pctInput(p.margins[i]), 'coef-in', 'data-field="margins" data-index="'+i+'"')+'</td>';
+    const tot = taxa + (p.commissions[i]||0) + (p.margins[i]||0);
     rowComissao += '<td class="'+oculta(i).trim()+'">'+coefInput(pctInput(p.commissions[i]), 'coef-in', 'data-field="commissions" data-index="'+i+'"')+'</td>';
+    rowMargem += '<td class="coef-yellow'+oculta(i)+'">'+coefInput(pctInput(p.margins[i]), 'coef-in', 'data-field="margins" data-index="'+i+'"')+'</td>';
+    rowMarkup += '<td class="coef-readonly'+oculta(i)+'">'+pctFmt(tot)+'%</td>';
+    rowFator += '<td class="coef-readonly'+oculta(i)+'">'+(tot < 0.9999 ? (1/(1-tot)).toLocaleString(locale, {minimumFractionDigits:4, maximumFractionDigits:4}) : '—')+'</td>';
     rowVarTabs += '<td class="coef-readonly'+oculta(i)+'">'+pctFmt(varTabs[i])+'%</td>';
   }
-  rowAjuste += '</tr>'; rowMargem += '</tr>'; rowComissao += '</tr>'; rowVarTabs += '</tr>';
+  rowComissao += '</tr>'; rowMargem += '</tr>'; rowMarkup += '</tr>'; rowFator += '</tr>'; rowVarTabs += '</tr>';
 
-  table.innerHTML = cols + thead + '<tbody>' + rowMargem + rowComissao
-                  + rowAjuste + rowVarTabs + '</tbody>';
+  table.innerHTML = cols + thead + '<tbody>' + linhas + rowComissao + rowMargem
+                  + rowMarkup + rowFator + rowVarTabs + '</tbody>';
 
   // ICMS e PIS/COFINS são os mesmos para toda a versão: ficam numa faixa
   // acima da tabela, e não em uma coluna lateral (economiza largura).
   const side = document.getElementById('coefSide');
   side.innerHTML =
-    '<label class="coef-top-field"><span>'+t('coefIcms')+' (%)</span>' +
-      coefInput(pctInput(p.icms), 'coef-in-side', 'data-field="icms"') + '</label>' +
-    (MODO_CBS
-      ? '<label class="coef-top-field"><span>'+t('coefCbs')+' (%)</span>' +
-          coefInput(pctInput(p.cbs), 'coef-in-side', 'data-field="cbs"') + '</label>' +
-        '<label class="coef-top-field"><span>'+t('coefIbs')+' (%)</span>' +
-          coefInput(pctInput(p.ibs), 'coef-in-side', 'data-field="ibs"') + '</label>'
-      : '<label class="coef-top-field"><span>'+t('coefPis')+' (%)</span>' +
-          coefInput(pctInput(p.pis), 'coef-in-side', 'data-field="pis"') + '</label>') +
     '<span class="coef-top-note">' + escAttr(t('coefQuemVe')(
         vis.map((v,i)=>v ? i+1 : 0).filter(Boolean),
         vis.map((v,i)=>v ? 0 : i+1).filter(Boolean))) + '</span>' +
@@ -2981,15 +3045,17 @@ function updateCoefDirtyUI(){
     }
   }
 
-  // 2) atribuído e ainda não publicado: aviso em destaque e o par salvar/descartar
+  // 2) atribuído e não salvo, ou salvo como rascunho e não publicado
+  const rascunho = !pend && !naoPub && RASC.has(key);
   const alerta = document.getElementById('coefDirtyMsg');
-  alerta.hidden = !naoPub;
-  if(naoPub){
+  alerta.hidden = !(naoPub || rascunho);
+  if(naoPub || rascunho){
     alerta.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg>'
-      + '<span><b>' + escAttr(t('coefNaoPubTitulo')) + '</b> '
-      + escAttr(t('coefNaoPubTexto')) + '</span>';
+      + '<span><b>' + escAttr(t(naoPub ? 'coefNaoPubTitulo' : 'coefRascTitulo')) + '</b> '
+      + escAttr(t(naoPub ? 'coefNaoPubTexto' : 'coefRascTexto')) + '</span>';
   }
   document.getElementById('coefSaveBtn').disabled = !naoPub;
+  document.getElementById('coefPubBtn').disabled = !(naoPub || rascunho);
   document.getElementById('coefDiscardBtn').hidden = !naoPub;
 }
 
@@ -3091,22 +3157,54 @@ document.getElementById('coefResetBtn').onclick = ()=>{
   if(!window.confirm(t('coefResetConfirm'))) return;
   const key = state.coefVersion;
   COEF_PEND = null;
-  DATA.params[key] = JSON.parse(JSON.stringify(DEFAULT_PARAMS[key]));
+  // Padrão = a versão que está publicada (no ar).
+  const base = (PUBLICADO && PUBLICADO[key]) ? PUBLICADO[key] : DEFAULT_PARAMS[key];
+  DATA.params[key] = JSON.parse(JSON.stringify(base));
   espelhaRepr(key);
   renderCoefPanel();
   render();
 };
 
-document.getElementById('coefSaveBtn').onclick = async ()=>{
+async function coefSalvarRascunho(){
   const key = state.coefVersion;
-  const btn = document.getElementById('coefSaveBtn');
-  btn.disabled = true;
-  await saveCoefficientsToSupabase(key);
+  const ok = await saveCoefficientsToSupabase(key);
+  if(!ok) return false;
   SAVED_PARAMS[key] = JSON.parse(JSON.stringify(DATA.params[key]));
   const espelho = 'repr' + String(key).slice(3);
   if(DATA.params[espelho]) SAVED_PARAMS[espelho] = JSON.parse(JSON.stringify(DATA.params[espelho]));
+  return true;
+}
+document.getElementById('coefSaveBtn').onclick = async ()=>{
+  document.getElementById('coefSaveBtn').disabled = true;
+  const ok = await coefSalvarRascunho();
   updateCoefDirtyUI();
-  showAdminMsg(t('coefUpdated'), true);
+  if(ok) showAdminMsg(t('coefUpdated'), true);
+};
+// Publicar: salva o que estiver pendente e coloca o rascunho no ar.
+document.getElementById('coefPubBtn').onclick = async ()=>{
+  const key = state.coefVersion;
+  const btn = document.getElementById('coefPubBtn');
+  btn.disabled = true;
+  if(isDirty(key)){
+    const ok = await coefSalvarRascunho();
+    if(!ok){ updateCoefDirtyUI(); return; }
+  }
+  const chaves = [key];
+  const espelho = 'repr' + String(key).slice(3);
+  if(String(key).indexOf('ger') === 0 && DATA.params[espelho]) chaves.push(espelho);
+  const { error } = await supabase.rpc('wgi_coef_publicar', { p_sufixo: SUFIXO, p_chaves: chaves });
+  if(error){
+    console.warn('Falha ao publicar:', describeError(error), error);
+    showAdminMsg(t('coefPubErro'), false);
+    updateCoefDirtyUI();
+    return;
+  }
+  chaves.forEach(k=>{
+    RASC.delete(k);
+    if(PUBLICADO) PUBLICADO[k] = JSON.parse(JSON.stringify(DATA.params[k]));
+  });
+  updateCoefDirtyUI();
+  showAdminMsg(t('coefPublicado'), true);
 };
 
 function fmtBRL(v){
@@ -3279,6 +3377,8 @@ function renderControls(){
   const bCustos = document.getElementById('custosBtn');
   if(bCustos) bCustos.hidden = !(isGer && MODO_GER);
   document.getElementById('coefPanel').style.display = isGer ? 'block' : 'none';
+  // Na Gerencial o ICMS é escolhido nas guias dos coeficientes, logo acima.
+  document.getElementById('icmsSeg').closest('.field-row').style.display = isGer ? 'none' : '';
   if(isGer) renderCoefPanel();
 
   // Página larga só quando as colunas de simulação estão abertas
@@ -4214,7 +4314,7 @@ function render(){
         thead += '<th class="cogs-col" title="'+escAttr(t('cogsTip'))+'">'+t('cogsCol')+'</th>';
       }
       if(showCost){ thead += '<th class="cost-col">'+t('costCol')+'</th>'; }
-      thead += '<th class="ipi-col">'+t('ipiCol')+'</th>';
+      if(!MODO_CBS) thead += '<th class="ipi-col">'+t('ipiCol')+'</th>';
       if(MODO_CBS) thead += '<th class="ipi-col cbs-col" title="'+escAttr(t('cbsTip'))+'">'+t('cbsCol')+'</th>';
       thead += '</tr></thead>';
       table.innerHTML = thead;
@@ -4344,7 +4444,7 @@ function render(){
               +  (custoUsd(r) === null ? '' : '<span class="usd-conv">'+fmtCost(custoUsd(r))+'</span>')
               +  '</td>';
         }
-        tds += '<td class="ipi ipi-col" data-label="'+t('ipiCol')+'">'+(r.ipi!==null && r.ipi!==undefined ? fmtPct(r.ipi) : '—')+'</td>';
+        if(!MODO_CBS) tds += '<td class="ipi ipi-col" data-label="'+t('ipiCol')+'">'+(r.ipi!==null && r.ipi!==undefined ? fmtPct(r.ipi) : '—')+'</td>';
         if(MODO_CBS){
           tds += '<td class="ipi ipi-col cbs-col" data-label="'+t('cbsCol')+'" title="'+escAttr(t('cbsTip'))+'">'
               +  (block.cbs !== undefined && block.cbs !== null ? fmtPct(block.cbs) : '—')
@@ -4376,7 +4476,7 @@ function render(){
       }
       if(showCogs) cTds += '<td class="commission-value cogs-col">—</td>';
       if(showCost) cTds += '<td class="commission-value cost-col">—</td>';
-      cTds += '<td class="commission-value ipi-col">—</td>';
+      if(!MODO_CBS) cTds += '<td class="commission-value ipi-col">—</td>';
       if(MODO_CBS) cTds += '<td class="commission-value ipi-col cbs-col">—</td>';
       commissionRow.innerHTML = cTds;
       // Comissão é informação interna — nunca vai no orçamento do cliente
@@ -4395,8 +4495,8 @@ function render(){
   // marcada com "usd-item" e é ocultada na versão impressa.
   foot.innerHTML = `
     <div class="footnote-item"><div class="flabel">${t('freightLabel')}</div><div class="fval">${metaVal('frete')}</div></div>
-    <div class="footnote-item"><div class="flabel">${t('taxIncludedLabel')}</div><div class="fval">${metaVal('impostos_inclusos')}</div></div>
-    <div class="footnote-item"><div class="flabel">${t('taxToAddLabel')}</div><div class="fval">${metaVal('impostos_a_incluir')}</div></div>
+    <div class="footnote-item"><div class="flabel">${t('taxIncludedLabel')}</div><div class="fval">${MODO_CBS ? t('cbsInclusos') : metaVal('impostos_inclusos')}</div></div>
+    <div class="footnote-item"><div class="flabel">${t('taxToAddLabel')}</div><div class="fval">${MODO_CBS ? t('cbsAIncluir') : metaVal('impostos_a_incluir')}</div></div>
     <div class="footnote-item"><div class="flabel">${t('paymentLabel')}</div><div class="fval">${metaVal('prazo_pgto')}</div></div>
     ${usdAtiva()
       ? '<div class="footnote-item usd-item"><div class="flabel">'+t('usdLegendaTitulo')+'</div>'
@@ -4413,6 +4513,8 @@ function render(){
   if(showAdm) bindAdmControls();
 
   if(typeof fitTablesToScreen === 'function') fitTablesToScreen();
+  if(typeof agendaAlinhar === 'function') agendaAlinhar();
+  if(MODO_CBS){ try{ if(window.parent !== window && window.parent.agendaAlinhar) window.parent.agendaAlinhar(); }catch(e){} }
   // A janela de consulta acompanha o módulo, o ICMS e o idioma.
   atualizaFoco();
 }
@@ -4513,6 +4615,40 @@ function updateSimLegend(){ /* contador vive no cabeçalho do grupo */ }
 
 // Comparação lado a lado: a mesma página, com ?cbs=1, abre num quadro à
 // direita. Cada lado tem seus coeficientes, sua simulação e seu orçamento.
+// Lado a lado, as duas tabelas precisam casar linha a linha: mesmo zoom em
+// cada categoria (o menor dos dois) e o começo das tabelas na mesma altura.
+let alinharRaf = null, alinhando = false;
+function agendaAlinhar(){
+  if(alinharRaf) cancelAnimationFrame(alinharRaf);
+  alinharRaf = requestAnimationFrame(alinharLados);
+}
+function alinharLados(){
+  alinharRaf = null;
+  if(alinhando || !document.body.classList.contains('comparando')) return;
+  const fr = document.getElementById('cmpFrame');
+  const d = fr && fr.contentDocument;
+  if(!d) return;
+  const contL = document.getElementById('content'), contR = d.getElementById('content');
+  if(!contL || !contR) return;
+  alinhando = true;
+  try{
+    const bl = contL.querySelectorAll('.cat-block'), br = contR.querySelectorAll('.cat-block');
+    const n = Math.min(bl.length, br.length);
+    for(let i=0;i<n;i++){
+      const zl = parseFloat(bl[i].style.zoom || '1') || 1, zr = parseFloat(br[i].style.zoom || '1') || 1;
+      const z = Math.min(zl, zr);
+      if(Math.abs(zl - z) > 0.0005) bl[i].style.zoom = z.toFixed(3);
+      if(Math.abs(zr - z) > 0.0005) br[i].style.zoom = z.toFixed(3);
+    }
+    contL.style.paddingTop = ''; contR.style.paddingTop = '';
+    const topL = contL.getBoundingClientRect().top + window.scrollY;
+    const topR = fr.getBoundingClientRect().top + window.scrollY + contR.getBoundingClientRect().top;
+    const dif = Math.round(topL - topR);
+    if(dif > 0) contR.style.paddingTop = dif + 'px';
+    else if(dif < 0) contL.style.paddingTop = (-dif) + 'px';
+  } finally { alinhando = false; }
+}
+
 // modo: 'pis' (só a tabela atual), 'cbs' (só a CBS 2027) ou 'ambas' (lado a lado).
 function setComparar(modo){
   if(MODO_CBS) return;
@@ -4532,8 +4668,9 @@ function setComparar(modo){
       // O quadro cresce junto com o conteúdo: a página inteira rola como uma só.
       const d = fr.contentDocument;
       if(!d || !d.body) return;
-      const ajusta = ()=>{ fr.style.height = Math.max(600, d.body.scrollHeight) + 'px'; };
+      const ajusta = ()=>{ fr.style.height = Math.max(600, d.body.scrollHeight) + 'px'; agendaAlinhar(); };
       try{ new ResizeObserver(ajusta).observe(d.body); }catch(e){}
+      try{ new ResizeObserver(agendaAlinhar).observe(document.querySelector('main.page')); }catch(e){}
       ajusta();
     });
     wrap.appendChild(fr);
@@ -4544,7 +4681,10 @@ function setComparar(modo){
     b.classList.toggle('active', b.dataset.val === modo);
   });
   scheduleFitTablesToScreen();
+  agendaAlinhar();
 }
+window.addEventListener('resize', agendaAlinhar);
+window.agendaAlinhar = agendaAlinhar;   // o quadro CBS avisa quando redesenha
 document.querySelectorAll('#cmpSeg button').forEach(btn=>{
   btn.onclick = ()=>{ setComparar(btn.dataset.val); };
 });
