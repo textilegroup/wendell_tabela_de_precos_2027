@@ -406,18 +406,24 @@ table.coef-table td.coef-col-oculta input{opacity:.75;}
 .coef-col-tag{display:block; font-size:8px; letter-spacing:.04em; color:var(--neg); margin-top:1px;}
 .coef-col-tag.on{color:var(--ink-3);}
 .coef-add{margin-left:8px; align-self:center; padding:6px 12px; font-size:11px;}
-/* Coluna-guia do desconto máximo do Representante: azul e tracejada,
-   para não ser confundida com um preço de tabela. */
-th.guia-col{color:var(--s3) !important; background:color-mix(in srgb, var(--s3) 9%, var(--sunk)) !important;
-  border-left:1px dashed var(--s3) !important; border-right:1px dashed var(--s3) !important; cursor:help;}
-th.guia-col .tier-pct{color:var(--s3);}
-td.guia-col{color:var(--s3); font-style:italic; font-weight:600;
-  background:color-mix(in srgb, var(--s3) 6%, transparent);
-  border-left:1px dashed color-mix(in srgb, var(--s3) 55%, transparent);
-  border-right:1px dashed color-mix(in srgb, var(--s3) 55%, transparent);}
-td.guia-col .guia-m{display:block; font-size:10px; font-weight:500; opacity:.85;}
-.foco-tier.foco-guia{background:color-mix(in srgb, var(--s3) 7%, transparent); border-top:1px dashed var(--s3);}
-.foco-tier.foco-guia .ft-name, .foco-tier.foco-guia .ft-price, .foco-tier.foco-guia .ft-tag{color:var(--s3); font-style:italic;}
+/* Coluna-guia do preço mínimo (desconto máximo): vermelho leve e tracejada,
+   para não ser confundida com um preço de tabela. A margem vem na mesma
+   linha, logo depois do preço, para a linha não dobrar. */
+th.guia-col{color:var(--s1) !important; background:color-mix(in srgb, var(--s1) 9%, var(--sunk)) !important;
+  border-left:1px dashed var(--s1) !important; border-right:1px dashed var(--s1) !important; cursor:help;
+  white-space:nowrap;}
+th.guia-col .tier-pct{color:var(--s1);}
+td.guia-col{color:var(--s1); font-style:italic; font-weight:600; white-space:nowrap;
+  background:color-mix(in srgb, var(--s1) 6%, transparent);
+  border-left:1px dashed color-mix(in srgb, var(--s1) 55%, transparent);
+  border-right:1px dashed color-mix(in srgb, var(--s1) 55%, transparent);}
+td.guia-col .guia-m{display:inline; margin-left:6px; font-size:10px; font-weight:500; opacity:.85;}
+.foco-tier.foco-guia{background:color-mix(in srgb, var(--s1) 7%, transparent); border-top:1px dashed var(--s1);}
+.foco-tier.foco-guia .ft-name, .foco-tier.foco-guia .ft-price, .foco-tier.foco-guia .ft-tag{color:var(--s1); font-style:italic;}
+/* Coluna de fotos da tabela: miniatura do modo foco, menor. */
+.price-table th.foto-col, .price-table td.foto-cell{width:1%; padding-left:4px; padding-right:4px; text-align:center;}
+td.foto-cell button.foco-thumb, td.foto-cell .foco-thumb-vazio{width:34px; height:34px; margin:0 auto;}
+td.foto-cell .foco-thumb-vazio{font-size:7px; letter-spacing:.08em;}
 .tier-oculta{width:11px; height:11px; vertical-align:-1px; margin-left:3px; color:var(--neg);}
 .coef-hint{font-size:11px; color:var(--ink-3); margin:11px 0 0; line-height:1.45;}
 .coef-reset{margin-top:0;}
@@ -2352,10 +2358,10 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço",
-    guiaCol:"Mín. Repr.", guiaSub:(p)=> 'Preço −' + p,
-    guiaTip:"Guia: menor preço que o Representante pode praticar — Preço com o desconto máximo permitido. Só aparece na Gerencial.",
+    guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
+    guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
-    tableCol:"Tabela", codeCol:"Código", colorCol:"Cor", ipiCol:"IPI", costCol:"Custo", itemsSuffix:"itens",
+    tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"Custo", itemsSuffix:"itens",
     cogsCol:"COGS",
     usdPrintTag:"SIMULAÇÃO USD/BRL",
     cogsTip:"Fonte de custo eleita na tabela de custos e a taxa de USD com que ela foi montada. Lançadas no Wendell Custos.",
@@ -2476,10 +2482,10 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price",
-    guiaCol:"Rep min.", guiaSub:(p)=> 'Price −' + p,
-    guiaTip:"Guide: lowest price a sales rep may charge — Price with the maximum allowed discount. Management only.",
+    guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
+    guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
-    tableCol:"Table", codeCol:"Code", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"Cost", itemsSuffix:"items",
+    tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"Cost", itemsSuffix:"items",
     cogsCol:"COGS",
     usdPrintTag:"USD/BRL SIMULATION",
     cogsTip:"Cost source chosen in the cost list and the USD rate it was built at. Entered in Wendell Custos.",
@@ -4057,6 +4063,7 @@ function render(){
         thead += '<th class="adm-col no-print" title="'+escAttr(t('admColTip'))+'"></th>';
       }
       thead += '<th class="left code-col">'+t('codeCol')+'</th>'
+            +  (quote ? '' : '<th class="foto-col">'+t('fotoCol')+'</th>')
             +  '<th class="left color-col">'+t('colorCol')+'</th>';
       if(quote){
         // O orçamento traz só o preço escolhido — de qual tabela ele saiu é
@@ -4124,6 +4131,18 @@ function render(){
         if(r.visivel === false) tr.classList.add('row-oculto');
         if(showAdm){ tds += admCell(r, posCat[r.code]); }
         tds += '<td class="code" data-label="'+t('codeCol')+'">'+r.code+'</td>';
+        // Foto do item, igual ao modo foco: clicar amplia.
+        if(!quote){
+          tds += '<td class="foto-cell" data-label="'+t('fotoCol')+'">'
+              + (r.foto
+                 ? '<button class="foco-thumb" type="button" data-foto="'+escAttr(r.foto)+'"'
+                   + ' data-code="'+escAttr(r.code)+'" title="'+escAttr(t('fotoAmpliar'))+'"'
+                   + ' aria-label="'+escAttr(t('fotoAmpliar'))+'">'
+                   + '<img src="'+escAttr(r.foto)+'" alt="'+escAttr(r.code)+'" loading="lazy"></button>'
+                 : '<span class="foco-thumb-vazio" title="'+escAttr(t('fotoSemFoto'))+'">'
+                   + escAttr(t('fotoVazia')) + '</span>')
+              + '</td>';
+        }
         tds += '<td class="color-cell" data-label="'+t('colorCol')+'"><span class="swatch" style="background:'+hex+'"></span>'+colorLabel(r.color||'—')+'</td>';
         if(quote){
           tds += '<td class="price" data-label="'+t('priceCol')+'">'+fmtBRL(priceForRow(r, block))+'</td>';
@@ -4237,7 +4256,7 @@ function render(){
       // própria — se entrasse no colspan do rótulo, os percentuais sairiam
       // deslocados uma coluna na impressão.
       let cTds = (showAdm ? '<td class="adm-col no-print"></td>' : '')
-               + '<td class="commission-label" colspan="2">'+t('commissionsLabel')+'</td>';
+               + '<td class="commission-label" colspan="'+(quote ? 2 : 3)+'">'+t('commissionsLabel')+'</td>';
       shownTiers.forEach(i=>{
         const c = block.commissions[i];
         cTds += '<td class="commission-value" data-label="'+tierLabels[i]+'">'
@@ -4488,6 +4507,14 @@ function fecharFoto(){
 document.getElementById('fotoFechar').onclick = fecharFoto;
 // Clicar no fundo fecha; clicar na própria imagem, não.
 fotoModal.onclick = (ev)=>{ if(ev.target === fotoModal) fecharFoto(); };
+// Fotos da coluna da tabela: a tabela é redesenhada a cada filtro, então o
+// clique é tratado aqui, uma vez só, para todas as miniaturas dela.
+document.addEventListener('click', (ev)=>{
+  const b = ev.target.closest && ev.target.closest('td.foto-cell button.foco-thumb');
+  if(!b) return;
+  ev.stopPropagation();
+  abrirFoto(b.dataset.foto, b.dataset.code);
+});
 document.addEventListener('keydown', (ev)=>{
   if(ev.key === 'Escape' && !fotoModal.hidden) fecharFoto();
 });
