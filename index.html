@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WGI — Lista de Preços 2027</title>
+<script>/* Tabela com a tributação 2027 (CBS/IBS): mesma página, aberta com ?cbs=1
+   dentro da comparação lado a lado. */
+if (new URLSearchParams(location.search).has('cbs')) document.documentElement.classList.add('modo-cbs');</script>
 <meta name="color-scheme" content="light dark">
 <script src="https://textilegroup.github.io/wendell-users/guard.js"
         data-app="precos" data-barra="nao"></script>
@@ -424,6 +427,26 @@ td.guia-col .guia-m{display:inline; margin-left:6px; font-size:10px; font-weight
 .price-table th.foto-col, .price-table td.foto-cell{width:1%; padding-left:4px; padding-right:4px; text-align:center;}
 td.foto-cell button.foco-thumb, td.foto-cell .foco-thumb-vazio{width:34px; height:34px; margin:0 auto;}
 td.foto-cell .foco-thumb-vazio{font-size:7px; letter-spacing:.08em;}
+/* ===== Comparação lado a lado: tabela atual (PIS/COFINS) | tributação 2027 (CBS/IBS) ===== */
+#cmpWrap{display:block;}
+#cmpFrame{display:none; width:100%; border:0; min-height:600px; background:transparent;}
+body.comparando #cmpWrap{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:0; align-items:start;}
+body.comparando #cmpWrap > main.page{max-width:none; min-width:0; margin:0; padding-right:6px; overflow-x:clip;}
+body.comparando #cmpFrame{display:block;}
+.cmp-tag{display:none; margin-left:10px; padding:2px 9px; border-radius:999px; font-size:10px;
+  font-weight:700; letter-spacing:.08em; text-transform:uppercase; vertical-align:2px;
+  background:color-mix(in srgb, var(--s3) 12%, transparent); color:var(--s3);}
+body.comparando .cmp-tag, html.modo-cbs .cmp-tag{display:inline-block;}
+html.modo-cbs .cmp-tag{background:color-mix(in srgb, var(--s4) 14%, transparent); color:var(--s4);}
+/* Dentro da comparação a tabela CBS não repete o cabeçalho nem o rodapé da
+   página, nem tem modo foco ou a própria chave de comparação. */
+html.modo-cbs header.wgi-header, html.modo-cbs footer.hub-footer,
+html.modo-cbs #viewModeField, html.modo-cbs #cmpField{display:none !important;}
+html.modo-cbs .page{padding-left:6px;}
+th.cbs-col{min-width:70px;}
+td.cbs-col{white-space:nowrap; text-align:right;}
+td.cbs-col .cbs-ibs{margin-left:5px; font-size:10px; opacity:.75;}
 .tier-oculta{width:11px; height:11px; vertical-align:-1px; margin-left:3px; color:var(--neg);}
 .coef-hint{font-size:11px; color:var(--ink-3); margin:11px 0 0; line-height:1.45;}
 .coef-reset{margin-top:0;}
@@ -1833,7 +1856,7 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
 <main class="page">
 
   <section class="panel no-print">
-    <div class="panel-title-row"><h3 class="panel-title" id="txt-profileTitle">Perfil de acesso</h3></div>
+    <div class="panel-title-row"><h3 class="panel-title"><span id="txt-profileTitle">Perfil de acesso</span><span class="cmp-tag" id="txt-cmpTag">PIS/COFINS</span></h3></div>
     <div class="field-row">
       <div class="field">
         <span class="field-label" id="txt-moduleLabel">Módulo</span>
@@ -1845,18 +1868,27 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
       <!-- Exibição: a tabela inteira, ou o modo foco — que abre uma janela
            própria, com busca e fichas dentro dela. Fica ao lado do Módulo
            porque é a mesma pergunta: como a lista vai aparecer. -->
-      <div class="field">
+      <div class="field" id="viewModeField">
         <span class="field-label" id="txt-viewModeLabel">Exibição</span>
         <div class="segmented" id="viewModeSeg">
           <button data-val="tabela" class="active" id="txt-btn-viewTable">Tabela completa</button>
           <button data-val="item" id="txt-btn-viewItem">Modo foco</button>
         </div>
       </div>
+      <!-- Tributação 2027 (CBS/IBS): abre ao lado uma segunda tabela, com
+           markup, coeficientes e simulação próprios, para comparar. -->
+      <div class="field" id="cmpField">
+        <span class="field-label" id="txt-cmpLabel">Tributação 2027</span>
+        <div class="segmented" id="cmpSeg">
+          <button data-val="nao" class="active" id="txt-btn-cmpOff">Só PIS/COFINS</button>
+          <button data-val="sim" id="txt-btn-cmpOn">Comparar com CBS/IBS</button>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="panel admin-panel no-print" id="coefPanel" style="display:none;">
-    <div class="panel-title-row"><h3 class="panel-title" id="txt-coefTitle">Coeficientes de Venda por ICMS</h3></div>
+    <div class="panel-title-row"><h3 class="panel-title"><span id="txt-coefTitle">Coeficientes de Venda por ICMS</span><span class="cmp-tag" id="txt-cmpTagCoef">PIS/COFINS</span></h3></div>
     <p class="admin-hint" id="txt-coefHint">Ajuste margem, comissão, ICMS e PIS/COFINS de cada versão. Os preços de todas as tabelas são recalculados automaticamente.</p>
     <div class="coef-tabs" id="coefTabs"></div>
     <div class="coef-wrap">
@@ -2058,6 +2090,11 @@ const PRECOS = {};               // precos prontos por ICMS (representante)
 // (ger18_2027, repr4_2027...), separadas das da tabela anterior, que segue
 // intacta. Dentro do app as chaves continuam ger18/repr18/ger4/repr4.
 const SUFIXO_2027 = '_2027';
+// Tabela com a tributação 2027 (CBS/IBS): linhas *_cbs no banco, preço de
+// tabela limpo de CBS/IBS, que são informados à parte (como o IPI).
+const MODO_CBS = document.documentElement.classList.contains('modo-cbs');
+const SUFIXO = MODO_CBS ? '_cbs' : SUFIXO_2027;
+const CBS_PADRAO = 0.112, IBS_PADRAO = 0.001;
 const ICMS_LISTA = ['18','4'];   // ICMS 17% saiu na tabela 2027
 const MAX_TABELAS = 5, MIN_TABELAS = 1;
 // Desconto máximo que o Representante pode dar sobre o "Preço" (1ª coluna).
@@ -2083,6 +2120,12 @@ Object.keys(DATA.params).forEach(k=>{
 });
 // Cópia de fábrica (dados embutidos no HTML) — usada pelo botão "Restaurar valores originais"
 // e como fallback caso o Supabase esteja indisponível.
+if(MODO_CBS){
+  Object.keys(DATA.params).forEach(k=>{
+    const q = DATA.params[k];
+    q.cbs = CBS_PADRAO; q.ibs = IBS_PADRAO; q.pis = q.cbs + q.ibs;
+  });
+}
 const DEFAULT_PARAMS = JSON.parse(JSON.stringify(DATA.params));
 const FACTORY_PRODUCTS = JSON.parse(JSON.stringify(DATA.products));
 
@@ -2123,7 +2166,7 @@ async function loadFromSupabase(){
     if(MODO_GER){
       // Gerência recebe tudo: custo, margens e comissões, para o painel de
       // coeficientes e a simulação.
-      const { data, error } = await supabase.rpc('wgi_precos_ger_2027');
+      const { data, error } = await supabase.rpc(MODO_CBS ? 'wgi_precos_ger_cbs' : 'wgi_precos_ger_2027');
       if(error) throw error;
 
       DATA.products = (data.products || []).map(p=>({
@@ -2146,6 +2189,12 @@ async function loadFromSupabase(){
         if(DATA.params[key]){
           DATA.params[key].icms = Number(row.icms);
           DATA.params[key].pis = Number(row.pis);
+          if(MODO_CBS){
+            // No modo CBS o campo "pis" do cálculo carrega CBS + IBS.
+            DATA.params[key].cbs = (row.cbs === null || row.cbs === undefined) ? CBS_PADRAO : Number(row.cbs);
+            DATA.params[key].ibs = (row.ibs === null || row.ibs === undefined) ? IBS_PADRAO : Number(row.ibs);
+            DATA.params[key].pis = DATA.params[key].cbs + DATA.params[key].ibs;
+          }
           DATA.params[key].margins = row.margins;
           DATA.params[key].commissions = row.commissions;
           DATA.params[key].adjust = row.adjust || row.margins.map(()=>0);
@@ -2172,7 +2221,7 @@ async function loadFromSupabase(){
       // servidor: não há o que vazar no navegador dele.
       const icmsList = ICMS_LISTA;
       const respostas = await Promise.all(
-        icmsList.map(i => supabase.rpc('wgi_precos_repr_2027', { p_icms: i }))
+        icmsList.map(i => supabase.rpc(MODO_CBS ? 'wgi_precos_repr_cbs' : 'wgi_precos_repr_2027', { p_icms: i }))
       );
       respostas.forEach((r,idx)=>{
         if(r.error) throw r.error;
@@ -2181,6 +2230,10 @@ async function loadFromSupabase(){
         const k = 'repr' + i;
         if(DATA.params[k]){
           DATA.params[k].commissions = r.data.commissions;
+          if(MODO_CBS){
+            DATA.params[k].cbs = (r.data.cbs === null || r.data.cbs === undefined) ? CBS_PADRAO : Number(r.data.cbs);
+            DATA.params[k].ibs = (r.data.ibs === null || r.data.ibs === undefined) ? IBS_PADRAO : Number(r.data.ibs);
+          }
           DATA.params[k].margins = new Array(r.data.tiers).fill(null);
           // Números das tabelas que a Gerência deixou visíveis (ex.: 1, 2, 4)
           DATA.params[k].tabelas = (Array.isArray(r.data.tabelas) && r.data.tabelas.length === r.data.tiers)
@@ -2228,10 +2281,13 @@ async function saveCoefficientsToSupabase(versionKey){
   const agora = new Date().toISOString();
   const linhas = chaves.map(k=>{
     const q = DATA.params[k];
-    return { version_key: k + SUFIXO_2027, icms: q.icms, pis: q.pis, margins: q.margins,
+    const linha = { version_key: k + SUFIXO, icms: q.icms, margins: q.margins,
              commissions: q.commissions, adjust: q.adjust,
              tabelas: roleOf(k) === 'repr' ? (q.tabelas || null) : null,
              updated_at: agora };
+    // Modo CBS grava CBS e IBS; o PIS/COFINS dessas linhas fica como está.
+    if(MODO_CBS){ linha.cbs = q.cbs; linha.ibs = q.ibs; } else { linha.pis = q.pis; }
+    return linha;
   });
   const { error } = await supabase.from('wgi_price_coefficients')
     .upsert(linhas, { onConflict: 'version_key' });
@@ -2460,7 +2516,10 @@ const I18N = {
     coefMinVis:"O Representante precisa ver pelo menos 1 preço.",
     tierOcultaTip:"Só no Gerencial — o Representante não vê este preço",
     coefAjuste:"Ajuste", coefMargem:"Margem", coefComissao:"Comissão", coefVartabs:"Var. entre preços",
-    coefIcms:"ICMS", coefPis:"PIS/COFINS",
+    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
+    cbsCol:"CBS + IBS", cbsTip:"CBS e IBS (reforma tributária 2027) não estão no preço: são cobrados à parte, sobre (preço − ICMS), como o IPI.",
+    cmpLabel:"Tributação 2027", cmpOff:"Só PIS/COFINS", cmpOn:"Comparar com CBS/IBS",
+    cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)",
     coefAjusteHint:"\"Ajuste\" não é aplicado na fórmula de preço atual — mantido apenas como referência da planilha original.",
     coefReset:"Restaurar valores originais desta versão",
     coefSave:"Salvar alterações",
@@ -2583,7 +2642,10 @@ const I18N = {
     tierOcultaTip:"Management only — sales reps don't see this price",
     coefHint:"Adjust margin, commission, ICMS and PIS/COFINS for each ICMS rate. The markup is the same in both views. Use each price's eye to decide whether sales reps see it, ✕ to delete it and \"Add price\" to create one (1 to 5 prices). Sales reps see theirs numbered in sequence. Every price is recalculated automatically.",
     coefAjuste:"Adjustment", coefMargem:"Margin", coefComissao:"Commission", coefVartabs:"Var. between prices",
-    coefIcms:"ICMS", coefPis:"PIS/COFINS",
+    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
+    cbsCol:"CBS + IBS", cbsTip:"CBS and IBS (2027 tax reform) are not in the price: they are charged separately, on (price − ICMS), like IPI.",
+    cmpLabel:"2027 taxes", cmpOff:"PIS/COFINS only", cmpOn:"Compare with CBS/IBS",
+    cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)",
     coefAjusteHint:"\"Adjustment\" is not applied in the current price formula — kept only as a reference from the original spreadsheet.",
     coefReset:"Restore this version's original values",
     coefSave:"Save changes",
@@ -2605,9 +2667,19 @@ function t(key){ return I18N[state.lang][key]; }
 // denominador. A comissão da tabela faz parte do preço, e não é mais um
 // desconto tirado da margem depois.
 // price = cost / (1 - (icms + pis*(1-icms) + comissao + margem))
+// Parcela de impostos do markup, sobre o preço de tabela.
+//  * Atual: ICMS + PIS/COFINS, com o PIS/COFINS sobre (preço − ICMS).
+//  * Tributação 2027 (modo CBS): o preço sai LIMPO de CBS/IBS, que são
+//    cobrados à parte sobre (preço − ICMS); o ICMS incide sobre o total com
+//    CBS/IBS. Com c = CBS + IBS (passado no lugar do "pis"), o ICMS efetivo
+//    sobre o preço é icms·(1+c)/(1+icms·c) — planilha Coeficiente CBS-IBS.
+function taxaMarkup(icms, pis){
+  if(MODO_CBS) return icms*(1+pis)/(1+icms*pis);
+  return icms + pis*(1-icms);
+}
 function computePrice(cost, icms, pis, margin, commission){
   const comm = (commission === null || commission === undefined || isNaN(commission)) ? 0 : commission;
-  const denom = 1 - (icms + pis*(1-icms) + comm + margin);
+  const denom = 1 - (taxaMarkup(icms, pis) + comm + margin);
   if(denom <= 0.0001) return null;   // markup impossível
   return cost / denom;
 }
@@ -2624,14 +2696,14 @@ function computePrice(cost, icms, pis, margin, commission){
 function priceFromMargin(cost, icms, pis, margin, commission){
   const comm = (commission === null || commission === undefined || isNaN(commission)) ? 0 : commission;
   const m = (margin === null || margin === undefined || isNaN(margin)) ? 0 : margin;
-  const denom = 1 - (icms + pis*(1-icms) + comm + m);
+  const denom = 1 - (taxaMarkup(icms, pis) + comm + m);
   if(denom <= 0.0001) return null;   // markup impossível
   return cost / denom;
 }
 function marginFromPrice(cost, icms, pis, price, commission){
   if(!price || price <= 0) return null;
   const comm = (commission === null || commission === undefined || isNaN(commission)) ? 0 : commission;
-  return 1 - (icms + pis*(1-icms)) - comm - (cost/price);
+  return 1 - taxaMarkup(icms, pis) - comm - (cost/price);
 }
 
 function roleOf(key){ return key.indexOf('ger') === 0 ? 'ger' : 'repr'; }
@@ -2704,6 +2776,7 @@ function currentBlock(){
     // Olho de cada coluna (só nas versões de Gerencial)
     visivel: (roleOf(key) === 'ger' && Array.isArray(p.visivel)) ? p.visivel : null,
     icms: p.icms, pis: p.pis, // idem — usados na simulação de preço/margem
+    cbs: p.cbs, ibs: p.ibs,   // só no modo CBS: informados à parte, como o IPI
     rows, isLegacy:false
   };
 }
@@ -2719,7 +2792,7 @@ function coefAtual(key){
 
 function computeVarTabs(key){
   const p = coefAtual(key);
-  const base = p.icms + p.pis*(1-p.icms);
+  const base = taxaMarkup(p.icms, p.pis);
   // mesmo denominador do preço: impostos + comissão + margem
   const denom = p.margins.map((m,i)=>1-(base+(p.commissions[i]||0)+m));
   return denom.map((d,i)=> i===denom.length-1 ? 0 : (denom[i+1]/d)-1);
@@ -2753,6 +2826,8 @@ function espelhaRepr(gerKey){
   const adj = g.adjust || g.margins.map(()=>0);
   r.icms        = g.icms;
   r.pis         = g.pis;
+  r.cbs         = g.cbs;
+  r.ibs         = g.ibs;
   r.margins     = idx.map(i=>g.margins[i]);
   r.commissions = idx.map(i=>g.commissions[i]);
   r.adjust      = idx.map(i=>adj[i] || 0);
@@ -2786,7 +2861,7 @@ function coefInput(value, cls, extraAttrs){
 
 function renderCoefPanel(){
   document.getElementById('txt-coefTitle').textContent = t('coefTitle');
-  document.getElementById('txt-coefHint').textContent = t('coefHint');
+  document.getElementById('txt-coefHint').textContent = MODO_CBS ? t('coefHint').replace(/PIS\/COFINS/g, t('coefCbs') + ' + ' + t('coefIbs')) : t('coefHint');
   document.getElementById('txt-coefAjusteHint').textContent = t('coefAjusteHint');
   document.getElementById('txt-coefReset').textContent = t('coefReset');
   document.getElementById('txt-coefSave').textContent = t('coefSave');
@@ -2846,8 +2921,13 @@ function renderCoefPanel(){
   side.innerHTML =
     '<label class="coef-top-field"><span>'+t('coefIcms')+' (%)</span>' +
       coefInput(pctInput(p.icms), 'coef-in-side', 'data-field="icms"') + '</label>' +
-    '<label class="coef-top-field"><span>'+t('coefPis')+' (%)</span>' +
-      coefInput(pctInput(p.pis), 'coef-in-side', 'data-field="pis"') + '</label>' +
+    (MODO_CBS
+      ? '<label class="coef-top-field"><span>'+t('coefCbs')+' (%)</span>' +
+          coefInput(pctInput(p.cbs), 'coef-in-side', 'data-field="cbs"') + '</label>' +
+        '<label class="coef-top-field"><span>'+t('coefIbs')+' (%)</span>' +
+          coefInput(pctInput(p.ibs), 'coef-in-side', 'data-field="ibs"') + '</label>'
+      : '<label class="coef-top-field"><span>'+t('coefPis')+' (%)</span>' +
+          coefInput(pctInput(p.pis), 'coef-in-side', 'data-field="pis"') + '</label>') +
     '<span class="coef-top-note">' + escAttr(t('coefQuemVe')(
         vis.map((v,i)=>v ? i+1 : 0).filter(Boolean),
         vis.map((v,i)=>v ? 0 : i+1).filter(Boolean))) + '</span>' +
@@ -2919,6 +2999,9 @@ function onCoefChange(e){
   const p = COEF_PEND.params;
   if(field === 'icms' || field === 'pis'){
     p[field] = raw/100;
+  } else if(field === 'cbs' || field === 'ibs'){
+    p[field] = raw/100;
+    p.pis = (p.cbs || 0) + (p.ibs || 0);   // o markup usa CBS + IBS juntos
   } else {
     p[field][parseInt(idx,10)] = raw/100;
   }
@@ -3101,6 +3184,12 @@ function applyStaticTexts(){
   document.getElementById('txt-title').textContent = state.quoteMode ? t('quoteDocTitle') : t('title');
   document.getElementById('txt-subtitle').textContent = t('subtitle');
   document.getElementById('txt-profileTitle').textContent = t('profileTitle');
+  ['txt-cmpTag','txt-cmpTagCoef'].forEach(id=>{
+    document.getElementById(id).textContent = MODO_CBS ? t('cmpTagCbs') : t('cmpTagAtual');
+  });
+  document.getElementById('txt-cmpLabel').textContent = t('cmpLabel');
+  document.getElementById('txt-btn-cmpOff').textContent = t('cmpOff');
+  document.getElementById('txt-btn-cmpOn').textContent = t('cmpOn');
   document.getElementById('txt-moduleLabel').textContent = t('moduleLabel');
   document.getElementById('txt-btn-repr').textContent = t('repr');
   document.getElementById('txt-btn-ger').textContent = t('ger');
@@ -4116,7 +4205,9 @@ function render(){
         thead += '<th class="cogs-col" title="'+escAttr(t('cogsTip'))+'">'+t('cogsCol')+'</th>';
       }
       if(showCost){ thead += '<th class="cost-col">'+t('costCol')+'</th>'; }
-      thead += '<th class="ipi-col">'+t('ipiCol')+'</th></tr></thead>';
+      thead += '<th class="ipi-col">'+t('ipiCol')+'</th>';
+      if(MODO_CBS) thead += '<th class="ipi-col cbs-col" title="'+escAttr(t('cbsTip'))+'">'+t('cbsCol')+'</th>';
+      thead += '</tr></thead>';
       table.innerHTML = thead;
 
       const tbody = document.createElement('tbody');
@@ -4245,6 +4336,11 @@ function render(){
               +  '</td>';
         }
         tds += '<td class="ipi ipi-col" data-label="'+t('ipiCol')+'">'+(r.ipi!==null && r.ipi!==undefined ? fmtPct(r.ipi) : '—')+'</td>';
+        if(MODO_CBS){
+          tds += '<td class="ipi ipi-col cbs-col" data-label="'+t('cbsCol')+'" title="'+escAttr(t('cbsTip'))+'">'
+              +  (block.cbs !== undefined && block.cbs !== null ? fmtPct(block.cbs) : '—')
+              +  '<span class="cbs-ibs">+ '+(block.ibs !== undefined && block.ibs !== null ? fmtPct(block.ibs) : '—')+'</span></td>';
+        }
         tr.innerHTML = tds;
         tbody.appendChild(tr);
       });
@@ -4272,6 +4368,7 @@ function render(){
       if(showCogs) cTds += '<td class="commission-value cogs-col">—</td>';
       if(showCost) cTds += '<td class="commission-value cost-col">—</td>';
       cTds += '<td class="commission-value ipi-col">—</td>';
+      if(MODO_CBS) cTds += '<td class="commission-value ipi-col cbs-col">—</td>';
       commissionRow.innerHTML = cTds;
       // Comissão é informação interna — nunca vai no orçamento do cliente
       if(!quote) tbody.appendChild(commissionRow);
@@ -4404,6 +4501,41 @@ function bindSimInputs(block){
 
 function updateSimLegend(){ /* contador vive no cabeçalho do grupo */ }
 
+
+// Comparação lado a lado: a mesma página, com ?cbs=1, abre num quadro à
+// direita. Cada lado tem seus coeficientes, sua simulação e seu orçamento.
+function setComparar(on){
+  if(MODO_CBS) return;
+  const main = document.querySelector('main.page');
+  let wrap = document.getElementById('cmpWrap');
+  if(on && !wrap){
+    wrap = document.createElement('div');
+    wrap.id = 'cmpWrap';
+    main.parentNode.insertBefore(wrap, main);
+    wrap.appendChild(main);
+    const fr = document.createElement('iframe');
+    fr.id = 'cmpFrame';
+    fr.title = t('cmpFrameTitle');
+    fr.src = location.pathname + '?cbs=1';
+    fr.addEventListener('load', ()=>{
+      // O quadro cresce junto com o conteúdo: a página inteira rola como uma só.
+      const d = fr.contentDocument;
+      if(!d || !d.body) return;
+      const ajusta = ()=>{ fr.style.height = Math.max(600, d.body.scrollHeight) + 'px'; };
+      try{ new ResizeObserver(ajusta).observe(d.body); }catch(e){}
+      ajusta();
+    });
+    wrap.appendChild(fr);
+  }
+  document.body.classList.toggle('comparando', !!on);
+  document.querySelectorAll('#cmpSeg button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.val === (on ? 'sim' : 'nao'));
+  });
+  scheduleFitTablesToScreen();
+}
+document.querySelectorAll('#cmpSeg button').forEach(btn=>{
+  btn.onclick = ()=>{ setComparar(btn.dataset.val === 'sim'); };
+});
 
 document.querySelectorAll('#viewModeSeg button').forEach(btn=>{
   btn.onclick = ()=>{
