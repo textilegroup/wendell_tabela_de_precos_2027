@@ -447,6 +447,11 @@ td.guia-col{color:var(--s1); font-style:italic; font-weight:600; white-space:now
   background:color-mix(in srgb, var(--s1) 6%, transparent);
   border-left:1px dashed color-mix(in srgb, var(--s1) 55%, transparent);
   border-right:1px dashed color-mix(in srgb, var(--s1) 55%, transparent);}
+th.liq-col{white-space:nowrap; cursor:help; color:var(--s4) !important;
+  background:color-mix(in srgb, var(--s4) 9%, var(--sunk)) !important;}
+th.liq-col .tier-pct{color:var(--s4);}
+td.liq-col{white-space:nowrap; color:var(--s4); font-weight:600;
+  background:color-mix(in srgb, var(--s4) 6%, transparent);}
 td.guia-col .guia-m{display:inline; margin-left:6px; font-size:10px; font-weight:500; opacity:.85;}
 .foco-tier.foco-guia{background:color-mix(in srgb, var(--s1) 7%, transparent); border-top:1px dashed var(--s1);}
 .foco-tier.foco-guia .ft-name, .foco-tier.foco-guia .ft-price, .foco-tier.foco-guia .ft-tag{color:var(--s1); font-style:italic;}
@@ -2484,7 +2489,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço",
-    guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
+    liqCol:"Preço líquido", liqSub:"sem ICMS e PIS/COFINS", liqSubCbs:"sem ICMS", liqTip:"Preço (1ª coluna) sem impostos: tira ICMS e PIS/COFINS. Sobra custo + margem + comissão.", liqTipCbs:"Preço (1ª coluna) sem impostos: tira o ICMS (CBS/IBS já estão fora do preço). Sobra custo + margem + comissão.", guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"Custo", itemsSuffix:"itens",
@@ -2617,7 +2622,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price",
-    guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS", liqSubCbs:"no ICMS", liqTip:"Price (1st column) without taxes: removes ICMS and PIS/COFINS. What is left is cost + margin + commission.", liqTipCbs:"Price (1st column) without taxes: removes ICMS (CBS/IBS are already outside the price). What is left is cost + margin + commission.", guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"Cost", itemsSuffix:"items",
@@ -2758,6 +2763,13 @@ function t(key){ return I18N[state.lang][key]; }
 function taxaMarkup(icms, pis){
   if(MODO_CBS) return icms*(1+pis)/(1+icms*pis);
   return icms + pis*(1-icms);
+}
+// Preço sem impostos: tira do preço de tabela a parcela de impostos do
+// markup (a mesma de taxaMarkup). Sobra custo + comissão + margem.
+function precoLiquido(price, block){
+  if(price === null || price === undefined || isNaN(price) || !block) return null;
+  const c = MODO_CBS ? ((block.cbs || 0) + (block.ibs || 0)) : block.pis;
+  return price * (1 - taxaMarkup(block.icms, c));
 }
 function computePrice(cost, icms, pis, margin, commission){
   const comm = (commission === null || commission === undefined || isNaN(commission)) ? 0 : commission;
@@ -4197,6 +4209,10 @@ function render(){
   // orçamento nem no PDF).
   const showGuia = showMargin && !block.isLegacy && !quote;
   const guiaPct = fmtPct(DESCONTO_MAX_REPR);
+  // Preço líquido: o "Preço" (1ª coluna) sem impostos, só custo + margem +
+  // comissão. Atual: tira ICMS e PIS/COFINS. CBS 2027: tira só o ICMS
+  // (CBS/IBS já ficam fora do preço). Só Gerencial, fora do orçamento/PDF.
+  const showLiq = showMargin && !block.isLegacy && !quote;
 
   // Tanto o orçamento quanto a "tabela em PDF" saem apenas com os itens
   // marcados: são dois documentos diferentes da MESMA seleção.
@@ -4305,6 +4321,11 @@ function render(){
                 +  escAttr(t('guiaCol'))
                 +  '<span class="tier-pct">'+escAttr(t('guiaSub')(guiaPct))+'</span></th>';
         }
+        if(showLiq){
+          thead += '<th class="liq-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
+                +  escAttr(t('liqCol'))
+                +  '<span class="tier-pct">'+escAttr(MODO_CBS ? t('liqSubCbs') : t('liqSub'))+'</span></th>';
+        }
       }
       // Grupo de simulação: fica SEMPRE visível como um grupo recolhido no
       // cabeçalho (nunca some da tabela) e abre/fecha as três colunas no lugar.
@@ -4388,6 +4409,10 @@ function render(){
                 +  ' title="'+escAttr(t('guiaTip'))+'">'+fmtBRL(g.price)
                 +  (g.margin !== null ? '<span class="guia-m">'+t('guiaMargem')+' '+fmtPct(g.margin)+'</span>' : '')
                 +  '</td>';
+          }
+          if(showLiq){
+            tds += '<td class="price liq-col no-print" data-label="'+escAttr(t('liqCol'))+'">'
+                +  fmtBRL(precoLiquido(r.prices[0], block))+'</td>';
           }
         }
         // Colunas de simulação. A chave no cabeçalho decide quem é entrada:
@@ -4490,6 +4515,7 @@ function render(){
              + (c!==null && c!==undefined ? fmtPct(c) : '—') + '</td>';
       });
       if(showGuia) cTds += '<td class="commission-value guia-col no-print">—</td>';
+      if(showLiq) cTds += '<td class="commission-value liq-col no-print">—</td>';
       // As colunas de simulação não têm comissão definida — ficam vazias,
       // mas precisam existir para o alinhamento das colunas não quebrar.
       if(simAvailable){
