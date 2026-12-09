@@ -8,8 +8,24 @@
    dentro da comparação lado a lado. */
 if (new URLSearchParams(location.search).has('cbs')) document.documentElement.classList.add('modo-cbs');</script>
 <meta name="color-scheme" content="light dark">
-<script src="https://textilegroup.github.io/wendell-users/guard.js"
-        data-app="precos" data-barra="nao"></script>
+<script>/* Login. Dentro da comparação, o quadro CBS usa o login que a página de
+   fora já fez (mesmo endereço): não abre um segundo login, que podia travar
+   e deixar o quadro preto. Aberta sozinha, a página carrega o guard.js. */
+(function(){
+  var pai = null;
+  try{ if(window.parent !== window && window.parent.APP && window.parent.APP.sb) pai = window.parent; }catch(e){}
+  if(document.documentElement.classList.contains('modo-cbs') && pai){
+    window.APP = pai.APP;
+    window.QUADRO_CBS = true;
+    // Mesmo tema da página de fora desde o primeiro instante.
+    try{
+      var tm = pai.document.documentElement.getAttribute('data-theme');
+      if(tm) document.documentElement.setAttribute('data-theme', tm);
+    }catch(e){}
+  } else {
+    document.write('<script src="https://textilegroup.github.io/wendell-users/guard.js" data-app="precos" data-barra="nao"><\/script>');
+  }
+})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@400;500;600;700&display=swap">
@@ -441,6 +457,12 @@ td.foto-cell .foco-thumb-vazio{font-size:7px; letter-spacing:.08em;}
 /* ===== Comparação lado a lado: tabela atual (PIS/COFINS) | tributação 2027 (CBS/IBS) ===== */
 #cmpWrap{display:block;}
 #cmpFrame{display:none; width:100%; border:0; min-height:600px; background:transparent;}
+#cmpAviso{display:none; margin:14px 10px; padding:16px 18px; border:1px solid var(--line);
+  border-radius:10px; background:var(--card); color:var(--ink); font-size:12.5px;}
+#cmpAviso p{margin:6px 0 12px; color:var(--ink-2);}
+#cmpAviso a, #cmpAviso button{font:700 12px Archivo,sans-serif; color:var(--wine); background:none;
+  border:1px solid var(--wine); border-radius:8px; padding:6px 12px; cursor:pointer; text-decoration:none;}
+body.comparando #cmpAviso, body.so-cbs #cmpAviso{display:block;}
 body.comparando #cmpWrap{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   gap:0; align-items:start;}
 body.comparando #cmpWrap > main.page{max-width:none; min-width:0; margin:0; padding-right:6px; overflow-x:clip;}
@@ -2567,7 +2589,7 @@ const I18N = {
     coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
     cbsCol:"CBS + IBS", cbsTip:"CBS e IBS (reforma tributária 2027) não estão no preço: são cobrados à parte, sobre (preço − ICMS), como o IPI.",
     cmpLabel:"Tributação", cmpPis:"PIS/COFINS 2026", cmpCbs:"CBS 2027", cmpAmbas:"Ambas",
-    cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)",
+    cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)", cmpFalhaTitulo:"Não foi possível abrir a tabela CBS/IBS aqui.", cmpFalhaTexto:"A tabela da tributação 2027 não carregou dentro da comparação. Abra numa aba própria ou recarregue a página.", cmpFalhaAbrir:"Abrir tabela CBS/IBS", cmpFalhaRecarregar:"Recarregar",
     coefAjusteHint:"\"Ajuste\" não é aplicado na fórmula de preço atual — mantido apenas como referência da planilha original.",
     coefReset:"Restaurar padrão",
     coefSave:"Salvar",
@@ -2699,7 +2721,7 @@ const I18N = {
     coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
     cbsCol:"CBS + IBS", cbsTip:"CBS and IBS (2027 tax reform) are not in the price: they are charged separately, on (price − ICMS), like IPI.",
     cmpLabel:"Taxes", cmpPis:"PIS/COFINS 2026", cmpCbs:"CBS 2027", cmpAmbas:"Both",
-    cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)",
+    cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)", cmpFalhaTitulo:"Could not open the CBS/IBS table here.", cmpFalhaTexto:"The 2027 tax table did not load inside the comparison. Open it in its own tab or reload the page.", cmpFalhaAbrir:"Open CBS/IBS table", cmpFalhaRecarregar:"Reload",
     coefAjusteHint:"\"Adjustment\" is not applied in the current price formula — kept only as a reference from the original spreadsheet.",
     coefReset:"Restore default",
     coefSave:"Save",
@@ -4514,7 +4536,7 @@ function render(){
 
   if(typeof fitTablesToScreen === 'function') fitTablesToScreen();
   if(typeof agendaAlinhar === 'function') agendaAlinhar();
-  if(MODO_CBS){ try{ if(window.parent !== window && window.parent.agendaAlinhar) window.parent.agendaAlinhar(); }catch(e){} }
+  if(MODO_CBS){ try{ if(window.parent !== window){ if(window.parent.cbsPronto) window.parent.cbsPronto(); if(window.parent.agendaAlinhar) window.parent.agendaAlinhar(); } }catch(e){} }
   // A janela de consulta acompanha o módulo, o ICMS e o idioma.
   atualizaFoco();
 }
@@ -4649,6 +4671,29 @@ function alinharLados(){
   } finally { alinhando = false; }
 }
 
+let CBS_PRONTO = false;
+window.cbsPronto = ()=>{
+  CBS_PRONTO = true;
+  const av = document.getElementById('cmpAviso');
+  if(av) av.remove();
+  const fr = document.getElementById('cmpFrame');
+  if(fr) fr.style.visibility = '';
+};
+window.cbsFalhou = cbsFalhou;
+function cbsFalhou(){
+  if(CBS_PRONTO || document.getElementById('cmpAviso')) return;
+  const fr = document.getElementById('cmpFrame');
+  if(!fr) return;
+  fr.style.visibility = 'hidden';
+  fr.style.height = '0px';
+  const av = document.createElement('div');
+  av.id = 'cmpAviso';
+  av.innerHTML = '<b>' + t('cmpFalhaTitulo') + '</b><p>' + t('cmpFalhaTexto') + '</p>'
+    + '<a href="' + location.pathname + '?cbs=1" target="_blank" rel="noopener">' + t('cmpFalhaAbrir') + '</a>'
+    + ' <button type="button" onclick="location.reload()">' + t('cmpFalhaRecarregar') + '</button>';
+  fr.parentNode.insertBefore(av, fr);
+}
+
 // modo: 'pis' (só a tabela atual), 'cbs' (só a CBS 2027) ou 'ambas' (lado a lado).
 function setComparar(modo){
   if(MODO_CBS) return;
@@ -4674,6 +4719,9 @@ function setComparar(modo){
       ajusta();
     });
     wrap.appendChild(fr);
+    // Se a tabela CBS não aparecer em 20 s, mostra um aviso no lugar do
+    // quadro vazio, com um link para abri-la numa aba própria.
+    setTimeout(()=>{ if(!CBS_PRONTO) cbsFalhou(); }, 20000);
   }
   document.body.classList.toggle('comparando', modo === 'ambas');
   document.body.classList.toggle('so-cbs', modo === 'cbs');
@@ -4963,6 +5011,11 @@ window.addEventListener('afterprint', ()=>{
     const novo = escuro ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', novo);
     try{ localStorage.setItem('wgi-tema', novo); }catch(e){}
+    // O quadro CBS acompanha o tema.
+    try{
+      const fr = document.getElementById('cmpFrame');
+      if(fr && fr.contentDocument) fr.contentDocument.documentElement.setAttribute('data-theme', novo);
+    }catch(e){}
     scheduleFitTablesToScreen();
   };
 })();
