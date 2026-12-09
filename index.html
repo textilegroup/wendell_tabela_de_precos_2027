@@ -434,6 +434,13 @@ body.comparando #cmpWrap{display:grid; grid-template-columns:minmax(0,1fr) minma
   gap:0; align-items:start;}
 body.comparando #cmpWrap > main.page{max-width:none; min-width:0; margin:0; padding-right:6px; overflow-x:clip;}
 body.comparando #cmpFrame{display:block;}
+/* Só CBS 2027: fica só o Perfil de acesso desta página (com a chave) e,
+   abaixo dele, a tabela CBS na largura toda. */
+body.so-cbs #cmpFrame{display:block;}
+body.so-cbs main.page > *:not(:first-child){display:none !important;}
+body.so-cbs main.page{padding-bottom:0;}
+/* ...e nele só a chave de tributação: Módulo e Exibição da tabela CBS ficam no quadro dela. */
+body.so-cbs .field:has(#audienceSeg), body.so-cbs #viewModeField{display:none !important;}
 .cmp-tag{display:none; margin-left:10px; padding:2px 9px; border-radius:999px; font-size:10px;
   font-weight:700; letter-spacing:.08em; text-transform:uppercase; vertical-align:2px;
   background:color-mix(in srgb, var(--s3) 12%, transparent); color:var(--s3);}
@@ -1880,8 +1887,9 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
       <div class="field" id="cmpField">
         <span class="field-label" id="txt-cmpLabel">Tributação 2027</span>
         <div class="segmented" id="cmpSeg">
-          <button data-val="nao" class="active" id="txt-btn-cmpOff">Só PIS/COFINS</button>
-          <button data-val="sim" id="txt-btn-cmpOn">Comparar com CBS/IBS</button>
+          <button data-val="pis" class="active" id="txt-btn-cmpPis">PIS/COFINS 2026</button>
+          <button data-val="cbs" id="txt-btn-cmpCbs">CBS 2027</button>
+          <button data-val="ambas" id="txt-btn-cmpAmbas">Ambas</button>
         </div>
       </div>
     </div>
@@ -2518,7 +2526,7 @@ const I18N = {
     coefAjuste:"Ajuste", coefMargem:"Margem", coefComissao:"Comissão", coefVartabs:"Var. entre preços",
     coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
     cbsCol:"CBS + IBS", cbsTip:"CBS e IBS (reforma tributária 2027) não estão no preço: são cobrados à parte, sobre (preço − ICMS), como o IPI.",
-    cmpLabel:"Tributação 2027", cmpOff:"Só PIS/COFINS", cmpOn:"Comparar com CBS/IBS",
+    cmpLabel:"Tributação", cmpPis:"PIS/COFINS 2026", cmpCbs:"CBS 2027", cmpAmbas:"Ambas",
     cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)",
     coefAjusteHint:"\"Ajuste\" não é aplicado na fórmula de preço atual — mantido apenas como referência da planilha original.",
     coefReset:"Restaurar valores originais desta versão",
@@ -2644,7 +2652,7 @@ const I18N = {
     coefAjuste:"Adjustment", coefMargem:"Margin", coefComissao:"Commission", coefVartabs:"Var. between prices",
     coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
     cbsCol:"CBS + IBS", cbsTip:"CBS and IBS (2027 tax reform) are not in the price: they are charged separately, on (price − ICMS), like IPI.",
-    cmpLabel:"2027 taxes", cmpOff:"PIS/COFINS only", cmpOn:"Compare with CBS/IBS",
+    cmpLabel:"Taxes", cmpPis:"PIS/COFINS 2026", cmpCbs:"CBS 2027", cmpAmbas:"Both",
     cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)",
     coefAjusteHint:"\"Adjustment\" is not applied in the current price formula — kept only as a reference from the original spreadsheet.",
     coefReset:"Restore this version's original values",
@@ -3188,8 +3196,9 @@ function applyStaticTexts(){
     document.getElementById(id).textContent = MODO_CBS ? t('cmpTagCbs') : t('cmpTagAtual');
   });
   document.getElementById('txt-cmpLabel').textContent = t('cmpLabel');
-  document.getElementById('txt-btn-cmpOff').textContent = t('cmpOff');
-  document.getElementById('txt-btn-cmpOn').textContent = t('cmpOn');
+  document.getElementById('txt-btn-cmpPis').textContent = t('cmpPis');
+  document.getElementById('txt-btn-cmpCbs').textContent = t('cmpCbs');
+  document.getElementById('txt-btn-cmpAmbas').textContent = t('cmpAmbas');
   document.getElementById('txt-moduleLabel').textContent = t('moduleLabel');
   document.getElementById('txt-btn-repr').textContent = t('repr');
   document.getElementById('txt-btn-ger').textContent = t('ger');
@@ -4504,8 +4513,10 @@ function updateSimLegend(){ /* contador vive no cabeçalho do grupo */ }
 
 // Comparação lado a lado: a mesma página, com ?cbs=1, abre num quadro à
 // direita. Cada lado tem seus coeficientes, sua simulação e seu orçamento.
-function setComparar(on){
+// modo: 'pis' (só a tabela atual), 'cbs' (só a CBS 2027) ou 'ambas' (lado a lado).
+function setComparar(modo){
   if(MODO_CBS) return;
+  const on = (modo === 'cbs' || modo === 'ambas');
   const main = document.querySelector('main.page');
   let wrap = document.getElementById('cmpWrap');
   if(on && !wrap){
@@ -4527,14 +4538,15 @@ function setComparar(on){
     });
     wrap.appendChild(fr);
   }
-  document.body.classList.toggle('comparando', !!on);
+  document.body.classList.toggle('comparando', modo === 'ambas');
+  document.body.classList.toggle('so-cbs', modo === 'cbs');
   document.querySelectorAll('#cmpSeg button').forEach(b=>{
-    b.classList.toggle('active', b.dataset.val === (on ? 'sim' : 'nao'));
+    b.classList.toggle('active', b.dataset.val === modo);
   });
   scheduleFitTablesToScreen();
 }
 document.querySelectorAll('#cmpSeg button').forEach(btn=>{
-  btn.onclick = ()=>{ setComparar(btn.dataset.val === 'sim'); };
+  btn.onclick = ()=>{ setComparar(btn.dataset.val); };
 });
 
 document.querySelectorAll('#viewModeSeg button').forEach(btn=>{
