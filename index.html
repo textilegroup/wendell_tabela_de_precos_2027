@@ -1925,8 +1925,8 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
       <div class="field" id="cmpField">
         <span class="field-label" id="txt-cmpLabel">Tributação 2027</span>
         <div class="segmented" id="cmpSeg">
-          <button data-val="pis" class="active" id="txt-btn-cmpPis">PIS/COFINS 2026</button>
-          <button data-val="cbs" id="txt-btn-cmpCbs">CBS 2027</button>
+          <button data-val="pis" class="active" id="txt-btn-cmpPis">IMPOSTOS 2026</button>
+          <button data-val="cbs" id="txt-btn-cmpCbs">IMPOSTOS 2027</button>
           <button data-val="ambas" id="txt-btn-cmpAmbas">Ambas</button>
         </div>
       </div>
@@ -2489,7 +2489,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço",
-    liqCol:"Preço líquido", liqSub:"sem ICMS e PIS/COFINS", liqSubCbs:"sem ICMS", liqTip:"Preço (1ª coluna) sem impostos: tira ICMS e PIS/COFINS. Sobra custo + margem + comissão.", liqTipCbs:"Preço (1ª coluna) sem impostos: tira o ICMS (CBS/IBS já estão fora do preço). Sobra custo + margem + comissão.", guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"Custo", itemsSuffix:"itens",
@@ -2593,8 +2593,8 @@ const I18N = {
     coefAjuste:"Ajuste", coefMargem:"Margem", coefComissao:"Comissão", coefVartabs:"Var. entre preços",
     coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
     cbsCol:"CBS + IBS", cbsTip:"CBS e IBS (reforma tributária 2027) não estão no preço: são cobrados à parte, sobre (preço − ICMS), como o IPI.",
-    cmpLabel:"Tributação", cmpPis:"PIS/COFINS 2026", cmpCbs:"CBS 2027", cmpAmbas:"Ambas",
-    cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)", cmpFalhaTitulo:"Não foi possível abrir a tabela CBS/IBS aqui.", cmpFalhaTexto:"A tabela da tributação 2027 não carregou dentro da comparação. Abra numa aba própria ou recarregue a página.", cmpFalhaAbrir:"Abrir tabela CBS/IBS", cmpFalhaRecarregar:"Recarregar",
+    cmpLabel:"Tributação", cmpPis:"IMPOSTOS 2026", cmpCbs:"IMPOSTOS 2027", cmpAmbas:"Ambas",
+    cmpTagAtual:"ICMS - PIS/COFINS 2026", cmpTagCbs:"ICMS - CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)", cmpFalhaTitulo:"Não foi possível abrir a tabela CBS/IBS aqui.", cmpFalhaTexto:"A tabela da tributação 2027 não carregou dentro da comparação. Abra numa aba própria ou recarregue a página.", cmpFalhaAbrir:"Abrir tabela CBS/IBS", cmpFalhaRecarregar:"Recarregar",
     coefAjusteHint:"\"Ajuste\" não é aplicado na fórmula de preço atual — mantido apenas como referência da planilha original.",
     coefReset:"Restaurar padrão",
     coefSave:"Salvar",
@@ -2622,7 +2622,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS", liqSubCbs:"no ICMS", liqTip:"Price (1st column) without taxes: removes ICMS and PIS/COFINS. What is left is cost + margin + commission.", liqTipCbs:"Price (1st column) without taxes: removes ICMS (CBS/IBS are already outside the price). What is left is cost + margin + commission.", guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"Cost", itemsSuffix:"items",
@@ -2725,8 +2725,8 @@ const I18N = {
     coefAjuste:"Adjustment", coefMargem:"Margin", coefComissao:"Commission", coefVartabs:"Var. between prices",
     coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
     cbsCol:"CBS + IBS", cbsTip:"CBS and IBS (2027 tax reform) are not in the price: they are charged separately, on (price − ICMS), like IPI.",
-    cmpLabel:"Taxes", cmpPis:"PIS/COFINS 2026", cmpCbs:"CBS 2027", cmpAmbas:"Both",
-    cmpTagAtual:"PIS/COFINS", cmpTagCbs:"CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)", cmpFalhaTitulo:"Could not open the CBS/IBS table here.", cmpFalhaTexto:"The 2027 tax table did not load inside the comparison. Open it in its own tab or reload the page.", cmpFalhaAbrir:"Open CBS/IBS table", cmpFalhaRecarregar:"Reload",
+    cmpLabel:"Taxes", cmpPis:"TAXES 2026", cmpCbs:"TAXES 2027", cmpAmbas:"Both",
+    cmpTagAtual:"ICMS - PIS/COFINS 2026", cmpTagCbs:"ICMS - CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)", cmpFalhaTitulo:"Could not open the CBS/IBS table here.", cmpFalhaTexto:"The 2027 tax table did not load inside the comparison. Open it in its own tab or reload the page.", cmpFalhaAbrir:"Open CBS/IBS table", cmpFalhaRecarregar:"Reload",
     coefAjusteHint:"\"Adjustment\" is not applied in the current price formula — kept only as a reference from the original spreadsheet.",
     coefReset:"Restore default",
     coefSave:"Save",
@@ -2764,12 +2764,15 @@ function taxaMarkup(icms, pis){
   if(MODO_CBS) return icms*(1+pis)/(1+icms*pis);
   return icms + pis*(1-icms);
 }
-// Preço sem impostos: tira do preço de tabela a parcela de impostos do
-// markup (a mesma de taxaMarkup). Sobra custo + comissão + margem.
-function precoLiquido(price, block){
-  if(price === null || price === undefined || isNaN(price) || !block) return null;
-  const c = MODO_CBS ? ((block.cbs || 0) + (block.ibs || 0)) : block.pis;
-  return price * (1 - taxaMarkup(block.icms, c));
+// Preço líquido: custo × markup só de margem e comissão, sem nenhum
+// imposto no denominador. Usa a margem e a comissão do "Preço" (1ª coluna).
+function precoLiquido(cost, block){
+  if(cost === null || cost === undefined || isNaN(cost) || !block) return null;
+  const m = Number(block.margins && block.margins[0]) || 0;
+  const c = Number(block.commissions && block.commissions[0]) || 0;
+  const denom = 1 - (m + c);
+  if(denom <= 0.0001) return null;
+  return cost / denom;
 }
 function computePrice(cost, icms, pis, margin, commission){
   const comm = (commission === null || commission === undefined || isNaN(commission)) ? 0 : commission;
@@ -3027,8 +3030,9 @@ function renderCoefPanel(){
   }
   rowComissao += '</tr>'; rowMargem += '</tr>'; rowMarkup += '</tr>'; rowFator += '</tr>'; rowVarTabs += '</tr>';
 
+  // "Var. entre preços" só faz sentido com mais de um preço cadastrado.
   table.innerHTML = cols + thead + '<tbody>' + linhas + rowComissao + rowMargem
-                  + rowMarkup + rowFator + rowVarTabs + '</tbody>';
+                  + rowMarkup + rowFator + (n > 1 ? rowVarTabs : '') + '</tbody>';
 
   // ICMS e PIS/COFINS são os mesmos para toda a versão: ficam numa faixa
   // acima da tabela, e não em uma coluna lateral (economiza largura).
@@ -4412,7 +4416,7 @@ function render(){
           }
           if(showLiq){
             tds += '<td class="price liq-col no-print" data-label="'+escAttr(t('liqCol'))+'">'
-                +  fmtBRL(precoLiquido(r.prices[0], block))+'</td>';
+                +  fmtBRL(precoLiquido(r.cost, block))+'</td>';
           }
         }
         // Colunas de simulação. A chave no cabeçalho decide quem é entrada:
