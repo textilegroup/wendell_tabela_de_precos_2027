@@ -2537,7 +2537,7 @@ const I18N = {
     liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
-    tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"Custo", itemsSuffix:"itens",
+    tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
     cogsCol:"COGS",
     usdPrintTag:"SIMULAÇÃO USD/BRL",
     cogsTip:"Fonte de custo eleita na tabela de custos e a taxa de USD com que ela foi montada. Lançadas no Wendell Custos.",
@@ -2671,7 +2671,7 @@ const I18N = {
     liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
-    tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"Cost", itemsSuffix:"items",
+    tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
     cogsCol:"COGS",
     usdPrintTag:"USD/BRL SIMULATION",
     cogsTip:"Cost source chosen in the cost list and the USD rate it was built at. Entered in Wendell Custos.",
@@ -4308,8 +4308,9 @@ function render(){
   const detAvail = showMargin && !quote;
   const detOpen = detAvail && !!state.detOpen;
   const showCost = detOpen;
-  // Mesma regra para a fonte do custo (qual COGS saiu da tabela de custos).
-  const showCogs = showCost;
+  // A fonte do custo (ESPECIAL, COGS2...) e a taxa USD saíram da tabela: o
+  // próprio custo, em R$, é a coluna "COGS".
+  const showCogs = false;
   // No orçamento não entram margens nem comissões — é documento para o
   // cliente, não material interno.
   const showMarginPct = showMargin && !quote;
@@ -4618,8 +4619,10 @@ function render(){
         if(!MODO_CBS) tds += '<td class="ipi ipi-col" data-label="'+t('ipiCol')+'">'+(r.ipi!==null && r.ipi!==undefined ? fmtPct(r.ipi) : '—')+'</td>';
         if(MODO_CBS){
           tds += '<td class="ipi ipi-col cbs-col" data-label="'+t('cbsCol')+'" title="'+escAttr(t('cbsTip'))+'">'
-              +  (block.cbs !== undefined && block.cbs !== null ? fmtPct(block.cbs) : '—')
-              +  '<span class="cbs-ibs">+ '+(block.ibs !== undefined && block.ibs !== null ? fmtPct(block.ibs) : '—')+'</span></td>';
+              // Só o total (CBS + IBS); o detalhe fica no painel de coeficientes.
+              +  ((block.cbs !== undefined && block.cbs !== null) || (block.ibs !== undefined && block.ibs !== null)
+                    ? fmtPct((Number(block.cbs) || 0) + (Number(block.ibs) || 0)) : '—')
+              +  '</td>';
         }
         tr.innerHTML = tds;
         tbody.appendChild(tr);
