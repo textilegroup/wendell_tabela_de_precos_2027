@@ -939,6 +939,37 @@ th.sim-group-head.collapsed button.sim-group-btn{
 th.sim-group-head.collapsed button.sim-group-btn .ico{width:12px; height:12px;}
 th.sim-group-head.collapsed button.sim-group-btn:hover{background:var(--wine-soft);}
 
+/* ===== Grupo recolhível: Preço mínimo, Preço líquido, COGS e Custo =====
+   Começa recolhido: só um botão redondo "›" no cabeçalho. Aberto, vira um
+   "‹" discreto antes do Preço mínimo. */
+.price-table th.det-col{width:34px; min-width:0 !important; padding:4px 3px !important;
+  text-align:center !important; background:transparent;}
+.price-table td.det-col{width:34px; padding:0 !important;}
+/* Recolhido, o botão leva o nome curto do grupo para não se confundir com
+   o "›" da Simulação, que fica logo ao lado. */
+.price-table th.det-col.collapsed{width:auto;}
+th.det-group-head .dgl{
+  font-size:8.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+  line-height:1.15; text-align:left; white-space:normal; max-width:62px;
+}
+th.det-group-head:not(.collapsed) .dgl{
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+button.det-group-btn{
+  font:inherit; display:inline-flex; align-items:center; gap:4px;
+  padding:4px 7px 4px 5px; border-radius:9px; cursor:pointer;
+  border:1px solid var(--wine-ink); color:var(--wine-ink);
+  background:color-mix(in srgb, var(--wine) 8%, transparent);
+}
+th.det-group-head:not(.collapsed) button.det-group-btn{
+  width:24px; height:24px; padding:0; border-radius:50%; justify-content:center;
+}
+button.det-group-btn .ico{width:12px; height:12px;}
+button.det-group-btn:hover{background:var(--wine-soft);}
+th.det-group-head:not(.collapsed) button.det-group-btn{
+  border-color:var(--line); background:transparent; color:var(--ink-2);
+}
+
 /* ===== Módulo recolhível "Visualizar simulação" ===== */
 .sim-toggle{
   display:flex; align-items:center; gap:9px; width:100%;
@@ -1142,6 +1173,12 @@ body.coef-foco .coef-tabs{pointer-events:none; opacity:.45;}
   padding:11px 16px; max-width:calc(100vw - 24px);
 }
 #coefBar[hidden]{display:none !important;}
+/* Dentro do quadro CBS a página inteira é um iframe alto: "fixed" mandava a
+   barra para o fim do quadro, fora da vista. Lá ela fica dentro do painel. */
+html.em-quadro #coefBar{
+  position:static; transform:none; left:auto; bottom:auto;
+  max-width:none; margin:12px 0 0; box-shadow:none;
+}
 #coefBar .cb-txt{font-size:12px; font-weight:700; line-height:1.35;}
 #coefBar .cb-txt small{
   display:block; font-size:11px; font-weight:500; color:var(--ink-2); margin-top:2px;
@@ -2275,12 +2312,18 @@ async function loadFromSupabase(){
       PUBLICADO = JSON.parse(JSON.stringify(DATA.params));
       // Rascunho salvo e não publicado: é ele que a Gerência continua editando.
       try{
-        const rr = await supabase.rpc('wgi_coef_rascunhos', { p_sufixo: SUFIXO });
-        if(!rr.error && rr.data && Object.keys(rr.data).length){
-          const r2 = {};
-          Object.keys(rr.data).forEach(k=>{ if(DATA.params[k]){ r2[k] = rr.data[k]; RASC.add(k); } });
-          aplicarParamsServidor(r2);
-        }
+        // Lido direto da tabela (a política wgi_coef_gestao libera a gestão);
+        // não depende de função extra no banco.
+        const chavesRasc = Object.keys(DATA.params).map(k=>k + SUFIXO_RASC);
+        const rr = await supabase.from('wgi_price_coefficients').select('*')
+          .in('version_key', chavesRasc);
+        if(rr.error) throw rr.error;
+        const r2 = {};
+        (rr.data || []).forEach(row=>{
+          const k = String(row.version_key).slice(0, -SUFIXO_RASC.length);
+          if(DATA.params[k] && Array.isArray(row.margins)){ r2[k] = row; RASC.add(k); }
+        });
+        if(Object.keys(r2).length) aplicarParamsServidor(r2);
       }catch(e){ console.warn('Rascunhos indisponíveis:', e); }
       setDbStatus('Gerência — ' + DATA.products.length + ' produtos e ' +
                   Object.keys(data.params||{}).length + ' versões carregados.', true);
@@ -2450,6 +2493,8 @@ const state = {
   quoteOpen: false,
   // Módulo "Visualizar simulação": recolhido por padrão.
   simOpen: false,
+  // Grupo Preço mínimo / Preço líquido / COGS / Custo: começa recolhido.
+  detOpen: false,
   // Nova taxa de USD/BRL para simular: o preço de cada item é recalculado
   // pela taxa do COGS dele. Vazio = nada em vermelho na tela.
   usdOn: false,
@@ -2539,6 +2584,7 @@ const I18N = {
     simModeTip:"Alternar entre digitar o preço (e ver a margem) ou digitar a margem (e ver o preço)",
     simImpossible:"markup impossível",
     simClearField:"Limpar este campo",
+    detGroupLabel:"Mín. · líq. · custo", detOpenTip:"Mostrar Preço mínimo, Preço líquido, COGS e Custo", detCloseTip:"Ocultar Preço mínimo, Preço líquido, COGS e Custo",
     simGroupLabel:"Simulação", simGroupOpenTip:"Abrir as colunas de simulação",
     simGroupCloseTip:"Recolher as colunas de simulação", simClear:"Limpar simulação",
     priceCol:"Preço",
@@ -2671,6 +2717,7 @@ const I18N = {
     simModeTip:"Switch between typing the price (and seeing the margin) or typing the margin (and seeing the price)",
     simImpossible:"impossible markup",
     simClearField:"Clear this field",
+    detGroupLabel:"Min. · net · cost", detOpenTip:"Show Minimum price, Net price, COGS and Cost", detCloseTip:"Hide Minimum price, Net price, COGS and Cost",
     simGroupLabel:"Simulation", simGroupOpenTip:"Open the simulation columns",
     simGroupCloseTip:"Collapse the simulation columns", simClear:"Clear simulation",
     priceCol:"Price",
@@ -3092,8 +3139,8 @@ function updateCoefDirtyUI(){
       + '<span><b>' + escAttr(t(naoPub ? 'coefNaoPubTitulo' : 'coefRascTitulo')) + '</b> '
       + escAttr(t(naoPub ? 'coefNaoPubTexto' : 'coefRascTexto')) + '</span>';
   }
-  document.getElementById('coefSaveBtn').disabled = !naoPub;
-  document.getElementById('coefPubBtn').disabled = !(naoPub || rascunho);
+  document.getElementById('coefSaveBtn').disabled = !(pend || naoPub);
+  document.getElementById('coefPubBtn').disabled = !(pend || naoPub || rascunho);
   document.getElementById('coefDiscardBtn').hidden = !naoPub;
 }
 
@@ -3176,6 +3223,14 @@ document.getElementById('coefBarApply').onclick = ()=>{
   state.rowCol = {};   // as colunas podem ter mudado de posição
   render();            // renderControls -> renderCoefPanel -> updateCoefDirtyUI
 };
+// No quadro CBS (iframe que cresce com o conteúdo) a barra fixa ficaria no
+// fim do quadro, fora da vista: ali ela vai para dentro do painel.
+if(window.self !== window.top){
+  document.documentElement.classList.add('em-quadro');
+  const bar = document.getElementById('coefBar');
+  const acoes = document.querySelector('#coefPanel .admin-actions');
+  if(bar && acoes) acoes.parentNode.insertBefore(bar, acoes);
+}
 // Descartar o que foi digitado e ainda não atribuído.
 document.getElementById('coefBarCancel').onclick = ()=>{
   COEF_PEND = null;
@@ -3203,6 +3258,16 @@ document.getElementById('coefResetBtn').onclick = ()=>{
   render();
 };
 
+// Salvar e Publicar com uma edição ainda não atribuída: atribui primeiro
+// (o mesmo que o botão da barra), em vez de deixar os botões travados.
+function coefAtribuirPendente(){
+  if(!coefPendente()) return;
+  DATA.params[COEF_PEND.key] = COEF_PEND.params;
+  espelhaRepr(COEF_PEND.key);
+  COEF_PEND = null;
+  state.rowCol = {};
+  render();
+}
 async function coefSalvarRascunho(){
   const key = state.coefVersion;
   const ok = await saveCoefficientsToSupabase(key);
@@ -3213,14 +3278,36 @@ async function coefSalvarRascunho(){
   return true;
 }
 document.getElementById('coefSaveBtn').onclick = async ()=>{
+  coefAtribuirPendente();
   document.getElementById('coefSaveBtn').disabled = true;
   const ok = await coefSalvarRascunho();
   updateCoefDirtyUI();
   if(ok) showAdminMsg(t('coefUpdated'), true);
 };
+// Copia as linhas *_rasc das chaves pedidas para as linhas no ar e apaga o
+// rascunho. Feito direto na tabela (a política wgi_coef_gestao libera a
+// gestão), sem depender da função wgi_coef_publicar. Devolve o erro ou null.
+async function coefPublicarNoBanco(chaves){
+  const { data, error } = await supabase.from('wgi_price_coefficients').select('*')
+    .in('version_key', chaves.map(k=>k + SUFIXO_RASC));
+  if(error) return error;
+  if(!data || !data.length) return { message: 'rascunho não encontrado no banco' };
+  const agora = new Date().toISOString();
+  const linhas = data.map(d=>Object.assign({}, d, {
+    version_key: String(d.version_key).slice(0, -SUFIXO_RASC.length) + SUFIXO,
+    updated_at: agora
+  }));
+  const up = await supabase.from('wgi_price_coefficients').upsert(linhas, { onConflict: 'version_key' });
+  if(up.error) return up.error;
+  const del = await supabase.from('wgi_price_coefficients').delete()
+    .in('version_key', data.map(d=>d.version_key));
+  if(del.error) console.warn('Publicado, mas o rascunho não foi apagado:', describeError(del.error));
+  return null;
+}
 // Publicar: salva o que estiver pendente e coloca o rascunho no ar.
 document.getElementById('coefPubBtn').onclick = async ()=>{
   const key = state.coefVersion;
+  coefAtribuirPendente();
   const btn = document.getElementById('coefPubBtn');
   btn.disabled = true;
   if(isDirty(key)){
@@ -3230,7 +3317,7 @@ document.getElementById('coefPubBtn').onclick = async ()=>{
   const chaves = [key];
   const espelho = 'repr' + String(key).slice(3);
   if(String(key).indexOf('ger') === 0 && DATA.params[espelho]) chaves.push(espelho);
-  const { error } = await supabase.rpc('wgi_coef_publicar', { p_sufixo: SUFIXO, p_chaves: chaves });
+  const error = await coefPublicarNoBanco(chaves);
   if(error){
     console.warn('Falha ao publicar:', describeError(error), error);
     showAdminMsg(t('coefPubErro'), false);
@@ -3778,6 +3865,14 @@ function bindSelection(block, codigosEmTela){
       render();
     });
   });
+  // Abre/recolhe Preço mínimo, Preço líquido, COGS e Custo. Com as duas
+  // tabelas lado a lado, o quadro CBS acompanha (e vice-versa).
+  document.querySelectorAll('button.det-group-btn').forEach(btn=>{
+    btn.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      setDetOpen(!state.detOpen, true);
+    });
+  });
   // Abre/recolhe o grupo de colunas de simulação
   document.querySelectorAll('button.sim-group-btn').forEach(btn=>{
     btn.addEventListener('click', (ev)=>{
@@ -3787,6 +3882,18 @@ function bindSelection(block, codigosEmTela){
     });
   });
 }
+
+function setDetOpen(aberto, propaga){
+  state.detOpen = !!aberto;
+  render();
+  if(!propaga) return;
+  try{
+    if(window.parent !== window && window.parent.setDetOpen){ window.parent.setDetOpen(aberto, false); }
+    const fr = document.getElementById('cmpFrame');
+    if(fr && fr.contentWindow && fr.contentWindow.setDetOpen){ fr.contentWindow.setDetOpen(aberto, false); }
+  }catch(e){}
+}
+window.setDetOpen = setDetOpen;
 
 // ---------- Consulta por item ----------
 // Janela própria, por cima da tela: a busca mora dentro dela e cada item
@@ -4196,7 +4303,11 @@ function render(){
   const simAvailable = showMargin && !block.isLegacy && !quote;
   const showSim = simAvailable && state.simOpen;
   // Coluna de custo: informação interna da Gerência — nunca no orçamento.
-  const showCost = showMargin && !quote;
+  // Preço mínimo, Preço líquido, COGS e Custo formam um grupo recolhível
+  // (começa recolhido). detAvail: o grupo existe; state.detOpen: aberto.
+  const detAvail = showMargin && !quote;
+  const detOpen = detAvail && !!state.detOpen;
+  const showCost = detOpen;
   // Mesma regra para a fonte do custo (qual COGS saiu da tabela de custos).
   const showCogs = showCost;
   // No orçamento não entram margens nem comissões — é documento para o
@@ -4211,12 +4322,12 @@ function render(){
   const shownTiers = block.margins.map((m,i)=>i);
   // Coluna-guia do desconto máximo do Representante (só Gerencial, nunca no
   // orçamento nem no PDF).
-  const showGuia = showMargin && !block.isLegacy && !quote;
+  const showGuia = detOpen && !block.isLegacy;
   const guiaPct = fmtPct(DESCONTO_MAX_REPR);
   // Preço líquido: o "Preço" (1ª coluna) sem impostos, só custo + margem +
   // comissão. Atual: tira ICMS e PIS/COFINS. CBS 2027: tira só o ICMS
   // (CBS/IBS já ficam fora do preço). Só Gerencial, fora do orçamento/PDF.
-  const showLiq = showMargin && !block.isLegacy && !quote;
+  const showLiq = detOpen && !block.isLegacy;
 
   // Tanto o orçamento quanto a "tabela em PDF" saem apenas com os itens
   // marcados: são dois documentos diferentes da MESMA seleção.
@@ -4320,6 +4431,14 @@ function render(){
                 +  (showMarginPct ? '<span class="tier-pct">'+fmtPct(block.margins[i])+'</span>' : '')
                 +  '</th>';
         });
+        if(detAvail){
+          const tip = escAttr(t(detOpen ? 'detCloseTip' : 'detOpenTip'));
+          thead += '<th class="det-col det-group-head no-print'+(detOpen ? '' : ' collapsed')+'">'
+                +  '<button type="button" class="det-group-btn" title="'+tip+'" aria-label="'+tip+'"'
+                +  ' aria-expanded="'+(detOpen ? 'true' : 'false')+'">'
+                +  '<svg class="ico sm" aria-hidden="true"><use href="#'+(detOpen ? 'i-chevron-left' : 'i-chevron')+'"></use></svg>'
+                +  '<span class="dgl">'+escAttr(t('detGroupLabel'))+'</span></button></th>';
+        }
         if(showGuia){
           thead += '<th class="guia-col no-print" title="'+escAttr(t('guiaTip'))+'">'
                 +  escAttr(t('guiaCol'))
@@ -4407,6 +4526,7 @@ function render(){
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
                 +  tagUsd(r.prices[i], r)+'</td>';
           });
+          if(detAvail) tds += '<td class="det-col no-print"></td>';
           if(showGuia){
             const g = guiaDesconto(r, block);
             tds += '<td class="price guia-col no-print" data-label="'+escAttr(t('guiaCol'))+'"'
@@ -4518,6 +4638,7 @@ function render(){
         cTds += '<td class="commission-value" data-label="'+tierLabels[i]+'">'
              + (c!==null && c!==undefined ? fmtPct(c) : '—') + '</td>';
       });
+      if(detAvail) cTds += '<td class="commission-value det-col no-print"></td>';
       if(showGuia) cTds += '<td class="commission-value guia-col no-print">—</td>';
       if(showLiq) cTds += '<td class="commission-value liq-col no-print">—</td>';
       // As colunas de simulação não têm comissão definida — ficam vazias,
