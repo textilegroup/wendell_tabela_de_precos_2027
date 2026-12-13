@@ -939,6 +939,37 @@ th.sim-group-head.collapsed button.sim-group-btn{
 th.sim-group-head.collapsed button.sim-group-btn .ico{width:12px; height:12px;}
 th.sim-group-head.collapsed button.sim-group-btn:hover{background:var(--wine-soft);}
 
+/* ===== Grupo recolhível: Preço mínimo, Preço líquido, COGS e Custo =====
+   Começa recolhido: só um botão redondo "›" no cabeçalho. Aberto, vira um
+   "‹" discreto antes do Preço mínimo. */
+.price-table th.det-col{width:34px; min-width:0 !important; padding:4px 3px !important;
+  text-align:center !important; background:transparent;}
+.price-table td.det-col{width:34px; padding:0 !important;}
+/* Recolhido, o botão leva o nome curto do grupo para não se confundir com
+   o "›" da Simulação, que fica logo ao lado. */
+.price-table th.det-col.collapsed{width:auto;}
+th.det-group-head .dgl{
+  font-size:8.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+  line-height:1.15; text-align:left; white-space:normal; max-width:62px;
+}
+th.det-group-head:not(.collapsed) .dgl{
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+button.det-group-btn{
+  font:inherit; display:inline-flex; align-items:center; gap:4px;
+  padding:4px 7px 4px 5px; border-radius:9px; cursor:pointer;
+  border:1px solid var(--wine-ink); color:var(--wine-ink);
+  background:color-mix(in srgb, var(--wine) 8%, transparent);
+}
+th.det-group-head:not(.collapsed) button.det-group-btn{
+  width:24px; height:24px; padding:0; border-radius:50%; justify-content:center;
+}
+button.det-group-btn .ico{width:12px; height:12px;}
+button.det-group-btn:hover{background:var(--wine-soft);}
+th.det-group-head:not(.collapsed) button.det-group-btn{
+  border-color:var(--line); background:transparent; color:var(--ink-2);
+}
+
 /* ===== Módulo recolhível "Visualizar simulação" ===== */
 .sim-toggle{
   display:flex; align-items:center; gap:9px; width:100%;
@@ -1142,6 +1173,12 @@ body.coef-foco .coef-tabs{pointer-events:none; opacity:.45;}
   padding:11px 16px; max-width:calc(100vw - 24px);
 }
 #coefBar[hidden]{display:none !important;}
+/* Dentro do quadro CBS a página inteira é um iframe alto: "fixed" mandava a
+   barra para o fim do quadro, fora da vista. Lá ela fica dentro do painel. */
+html.em-quadro #coefBar{
+  position:static; transform:none; left:auto; bottom:auto;
+  max-width:none; margin:12px 0 0; box-shadow:none;
+}
 #coefBar .cb-txt{font-size:12px; font-weight:700; line-height:1.35;}
 #coefBar .cb-txt small{
   display:block; font-size:11px; font-weight:500; color:var(--ink-2); margin-top:2px;
@@ -2275,12 +2312,18 @@ async function loadFromSupabase(){
       PUBLICADO = JSON.parse(JSON.stringify(DATA.params));
       // Rascunho salvo e não publicado: é ele que a Gerência continua editando.
       try{
-        const rr = await supabase.rpc('wgi_coef_rascunhos', { p_sufixo: SUFIXO });
-        if(!rr.error && rr.data && Object.keys(rr.data).length){
-          const r2 = {};
-          Object.keys(rr.data).forEach(k=>{ if(DATA.params[k]){ r2[k] = rr.data[k]; RASC.add(k); } });
-          aplicarParamsServidor(r2);
-        }
+        // Lido direto da tabela (a política wgi_coef_gestao libera a gestão);
+        // não depende de função extra no banco.
+        const chavesRasc = Object.keys(DATA.params).map(k=>k + SUFIXO_RASC);
+        const rr = await supabase.from('wgi_price_coefficients').select('*')
+          .in('version_key', chavesRasc);
+        if(rr.error) throw rr.error;
+        const r2 = {};
+        (rr.data || []).forEach(row=>{
+          const k = String(row.version_key).slice(0, -SUFIXO_RASC.length);
+          if(DATA.params[k] && Array.isArray(row.margins)){ r2[k] = row; RASC.add(k); }
+        });
+        if(Object.keys(r2).length) aplicarParamsServidor(r2);
       }catch(e){ console.warn('Rascunhos indisponíveis:', e); }
       setDbStatus('Gerência — ' + DATA.products.length + ' produtos e ' +
                   Object.keys(data.params||{}).length + ' versões carregados.', true);
@@ -2450,6 +2493,8 @@ const state = {
   quoteOpen: false,
   // Módulo "Visualizar simulação": recolhido por padrão.
   simOpen: false,
+  // Grupo Preço mínimo / Preço líquido / COGS / Custo: começa recolhido.
+  detOpen: false,
   // Nova taxa de USD/BRL para simular: o preço de cada item é recalculado
   // pela taxa do COGS dele. Vazio = nada em vermelho na tela.
   usdOn: false,
@@ -2539,6 +2584,7 @@ const I18N = {
     simModeTip:"Alternar entre digitar o preço (e ver a margem) ou digitar a margem (e ver o preço)",
     simImpossible:"markup impossível",
     simClearField:"Limpar este campo",
+    detGroupLabel:"Mín. · líq. · custo", detOpenTip:"Mostrar Preço mínimo, Preço líquido, COGS e Custo", detCloseTip:"Ocultar Preço mínimo, Preço líquido, COGS e Custo",
     simGroupLabel:"Simulação", simGroupOpenTip:"Abrir as colunas de simulação",
     simGroupCloseTip:"Recolher as colunas de simulação", simClear:"Limpar simulação",
     priceCol:"Preço",
@@ -2671,6 +2717,7 @@ const I18N = {
     simModeTip:"Switch between typing the price (and seeing the margin) or typing the margin (and seeing the price)",
     simImpossible:"impossible markup",
     simClearField:"Clear this field",
+    detGroupLabel:"Min. · net · cost", detOpenTip:"Show Minimum price, Net price, COGS and Cost", detCloseTip:"Hide Minimum price, Net price, COGS and Cost",
     simGroupLabel:"Simulation", simGroupOpenTip:"Open the simulation columns",
     simGroupCloseTip:"Collapse the simulation columns", simClear:"Clear simulation",
     priceCol:"Price",
@@ -3092,8 +3139,8 @@ function updateCoefDirtyUI(){
       + '<span><b>' + escAttr(t(naoPub ? 'coefNaoPubTitulo' : 'coefRascTitulo')) + '</b> '
       + escAttr(t(naoPub ? 'coefNaoPubTexto' : 'coefRascTexto')) + '</span>';
   }
-  document.getElementById('coefSaveBtn').disabled = !naoPub;
-  document.getElementById('coefPubBtn').disabled = !(naoPub || rascunho);
+  document.getElementById('coefSaveBtn').disabled = !(pend || naoPub);
+  document.getElementById('coefPubBtn').disabled = !(pend || naoPub || rascunho);
   document.getElementById('coefDiscardBtn').hidden = !naoPub;
 }
 
@@ -3176,6 +3223,14 @@ document.getElementById('coefBarApply').onclick = ()=>{
   state.rowCol = {};   // as colunas podem ter mudado de posição
   render();            // renderControls -> renderCoefPanel -> updateCoefDirtyUI
 };
+// No quadro CBS (iframe que cresce com o conteúdo) a barra fixa ficaria no
+// fim do quadro, fora da vista: ali ela vai para dentro do painel.
+if(window.self !== window.top){
+  document.documentElement.classList.add('em-quadro');
+  const bar = document.getElementById('coefBar');
+  const acoes = document.querySelector('#coefPanel .admin-actions');
+  if(bar && acoes) acoes.parentNode.insertBefore(bar, acoes);
+}
 // Descartar o que foi digitado e ainda não atribuído.
 document.getElementById('coefBarCancel').onclick = ()=>{
   COEF_PEND = null;
@@ -3203,6 +3258,16 @@ document.getElementById('coefResetBtn').onclick = ()=>{
   render();
 };
 
+// Salvar e Publicar com uma edição ainda não atribuída: atribui primeiro
+// (o mesmo que o botão da barra), em vez de deixar os botões travados.
+function coefAtribuirPendente(){
+  if(!coefPendente()) return;
+  DATA.params[COEF_PEND.key] = COEF_PEND.params;
+  espelhaRepr(COEF_PEND.key);
+  COEF_PEND = null;
+  state.rowCol = {};
+  render();
+}
 async function coefSalvarRascunho(){
   const key = state.coefVersion;
   const ok = await saveCoefficientsToSupabase(key);
@@ -3213,14 +3278,36 @@ async function coefSalvarRascunho(){
   return true;
 }
 document.getElementById('coefSaveBtn').onclick = async ()=>{
+  coefAtribuirPendente();
   document.getElementById('coefSaveBtn').disabled = true;
   const ok = await coefSalvarRascunho();
   updateCoefDirtyUI();
   if(ok) showAdminMsg(t('coefUpdated'), true);
 };
+// Copia as linhas *_rasc das chaves pedidas para as linhas no ar e apaga o
+// rascunho. Feito direto na tabela (a política wgi_coef_gestao libera a
+// gestão), sem depender da função wgi_coef_publicar. Devolve o erro ou null.
+async function coefPublicarNoBanco(chaves){
+  const { data, error } = await supabase.from('wgi_price_coefficients').select('*')
+    .in('version_key', chaves.map(k=>k + SUFIXO_RASC));
+  if(error) return error;
+  if(!data || !data.length) return { message: 'rascunho não encontrado no banco' };
+  const agora = new Date().toISOString();
+  const linhas = data.map(d=>Object.assign({}, d, {
+    version_key: String(d.version_key).slice(0, -SUFIXO_RASC.length) + SUFIXO,
+    updated_at: agora
+  }));
+  const up = await supabase.from('wgi_price_coefficients').upsert(linhas, { onConflict: 'version_key' });
+  if(up.error) return up.error;
+  const del = await supabase.from('wgi_price_coefficients').delete()
+    .in('version_key', data.map(d=>d.version_key));
+  if(del.error) console.warn('Publicado, mas o rascunho não foi apagado:', describeError(del.error));
+  return null;
+}
 // Publicar: salva o que estiver pendente e coloca o rascunho no ar.
 document.getElementById('coefPubBtn').onclick = async ()=>{
   const key = state.coefVersion;
+  coefAtribuirPendente();
   const btn = document.getElementById('coefPubBtn');
   btn.disabled = true;
   if(isDirty(key)){
@@ -3230,7 +3317,7 @@ document.getElementById('coefPubBtn').onclick = async ()=>{
   const chaves = [key];
   const espelho = 'repr' + String(key).slice(3);
   if(String(key).indexOf('ger') === 0 && DATA.params[espelho]) chaves.push(espelho);
-  const { error } = await supabase.rpc('wgi_coef_publicar', { p_sufixo: SUFIXO, p_chaves: chaves });
+  const error = await coefPublicarNoBanco(chaves);
   if(error){
     console.warn('Falha ao publicar:', describeError(error), error);
     showAdminMsg(t('coefPubErro'), false);
@@ -3778,6 +3865,14 @@ function bindSelection(block, codigosEmTela){
       render();
     });
   });
+  // Abre/recolhe Preço mínimo, Preço líquido, COGS e Custo. Com as duas
+  // tabelas lado a lado, o quadro CBS acompanha (e vice-versa).
+  document.querySelectorAll('button.det-group-btn').forEach(btn=>{
+    btn.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      setDetOpen(!state.detOpen, true);
+    });
+  });
   // Abre/recolhe o grupo de colunas de simulação
   document.querySelectorAll('button.sim-group-btn').forEach(btn=>{
     btn.addEventListener('click', (ev)=>{
@@ -3787,6 +3882,18 @@ function bindSelection(block, codigosEmTela){
     });
   });
 }
+
+function setDetOpen(aberto, propaga){
+  state.detOpen = !!aberto;
+  render();
+  if(!propaga) return;
+  try{
+    if(window.parent !== window && window.parent.setDetOpen){ window.parent.setDetOpen(aberto, false); }
+    const fr = document.getElementById('cmpFrame');
+    if(fr && fr.contentWindow && fr.contentWindow.setDetOpen){ fr.contentWindow.setDetOpen(aberto, false); }
+  }catch(e){}
+}
+window.setDetOpen = setDetOpen;
 
 // ---------- Consulta por item ----------
 // Janela própria, por cima da tela: a busca mora dentro dela e cada item
@@ -4196,7 +4303,11 @@ function render(){
   const simAvailable = showMargin && !block.isLegacy && !quote;
   const showSim = simAvailable && state.simOpen;
   // Coluna de custo: informação interna da Gerência — nunca no orçamento.
-  const showCost = showMargin && !quote;
+  // Preço mínimo, Preço líquido, COGS e Custo formam um grupo recolhível
+  // (começa recolhido). detAvail: o grupo existe; state.detOpen: aberto.
+  const detAvail = showMargin && !quote;
+  const detOpen = detAvail && !!state.detOpen;
+  const showCost = detOpen;
   // Mesma regra para a fonte do custo (qual COGS saiu da tabela de custos).
   const showCogs = showCost;
   // No orçamento não entram margens nem comissões — é documento para o
@@ -4211,12 +4322,12 @@ function render(){
   const shownTiers = block.margins.map((m,i)=>i);
   // Coluna-guia do desconto máximo do Representante (só Gerencial, nunca no
   // orçamento nem no PDF).
-  const showGuia = showMargin && !block.isLegacy && !quote;
+  const showGuia = detOpen && !block.isLegacy;
   const guiaPct = fmtPct(DESCONTO_MAX_REPR);
   // Preço líquido: o "Preço" (1ª coluna) sem impostos, só custo + margem +
   // comissão. Atual: tira ICMS e PIS/COFINS. CBS 2027: tira só o ICMS
   // (CBS/IBS já ficam fora do preço). Só Gerencial, fora do orçamento/PDF.
-  const showLiq = showMargin && !block.isLegacy && !quote;
+  const showLiq = detOpen && !block.isLegacy;
 
   // Tanto o orçamento quanto a "tabela em PDF" saem apenas com os itens
   // marcados: são dois documentos diferentes da MESMA seleção.
@@ -4320,6 +4431,14 @@ function render(){
                 +  (showMarginPct ? '<span class="tier-pct">'+fmtPct(block.margins[i])+'</span>' : '')
                 +  '</th>';
         });
+        if(detAvail){
+          const tip = escAttr(t(detOpen ? 'detCloseTip' : 'detOpenTip'));
+          thead += '<th class="det-col det-group-head no-print'+(detOpen ? '' : ' collapsed')+'">'
+                +  '<button type="button" class="det-group-btn" title="'+tip+'" aria-label="'+tip+'"'
+                +  ' aria-expanded="'+(detOpen ? 'true' : 'false')+'">'
+                +  '<svg class="ico sm" aria-hidden="true"><use href="#'+(detOpen ? 'i-chevron-left' : 'i-chevron')+'"></use></svg>'
+                +  '<span class="dgl">'+escAttr(t('detGroupLabel'))+'</span></button></th>';
+        }
         if(showGuia){
           thead += '<th class="guia-col no-print" title="'+escAttr(t('guiaTip'))+'">'
                 +  escAttr(t('guiaCol'))
@@ -4407,6 +4526,7 @@ function render(){
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
                 +  tagUsd(r.prices[i], r)+'</td>';
           });
+          if(detAvail) tds += '<td class="det-col no-print"></td>';
           if(showGuia){
             const g = guiaDesconto(r, block);
             tds += '<td class="price guia-col no-print" data-label="'+escAttr(t('guiaCol'))+'"'
@@ -4518,6 +4638,7 @@ function render(){
         cTds += '<td class="commission-value" data-label="'+tierLabels[i]+'">'
              + (c!==null && c!==undefined ? fmtPct(c) : '—') + '</td>';
       });
+      if(detAvail) cTds += '<td class="commission-value det-col no-print"></td>';
       if(showGuia) cTds += '<td class="commission-value guia-col no-print">—</td>';
       if(showLiq) cTds += '<td class="commission-value liq-col no-print">—</td>';
       // As colunas de simulação não têm comissão definida — ficam vazias,
@@ -4602,494 +4723,4 @@ function bindSimInputs(block){
       cell.classList.toggle('negative', sv.impossible);
     } else {
       cell.textContent = (sv.margin !== null ? fmtPct(sv.margin) : '—');
-      cell.classList.toggle('negative', sv.margin !== null && sv.margin < 0);
-    }
-    cell.classList.toggle('changed', sv.pChanged || sv.cChanged || sv.mChanged);
-    // O vermelho da coluna de saída acompanha o que está sendo digitado:
-    // preço convertido quando a saída é preço, margem com o custo simulado
-    // quando a saída é margem. Vem depois porque o textContent acima apaga
-    // o conteúdo inteiro da célula, o span junto.
-    const tag = (state.simMode === 'precoPelaMargem')
-      ? (sv.impossible ? '' : tagUsd(sv.price, row))
-      : tagUsdPct(margemUsd(row, block, sv));
-    if(tag) cell.insertAdjacentHTML('beforeend', tag);
-  }
-
-  // ✕ de cada campo: apaga só aquele valor e volta ao padrão. Se o item
-  // estava escolhido no orçamento pela simulação, fechar o campo também
-  // desfaz essa escolha — o preço "resultante" que ele indicava deixa de existir.
-  document.querySelectorAll('button.sim-clear').forEach(btn=>{
-    btn.addEventListener('click', (ev)=>{
-      ev.stopPropagation();
-      const code = btn.dataset.code, field = btn.dataset.field;
-      if(field === 'price')  delete state.simPrices[code];
-      if(field === 'margin') delete state.simMargins[code];
-      if(field === 'comm')   delete state.simComms[code];
-      if(state.selRows[code] && rowColOf(code, block) === 'sim'){
-        delete state.selRows[code];
-        delete state.rowCol[code];
-      }
-      render();
-    });
-  });
-
-  document.querySelectorAll('input.sim-input').forEach(inp=>{
-    const isComm   = inp.classList.contains('sim-comm');
-    const isMargin = inp.classList.contains('sim-margin-in');
-    // comissão e margem são digitadas em %, o preço em reais
-    const store = isComm ? state.simComms : (isMargin ? state.simMargins : state.simPrices);
-    const isPct = isComm || isMargin;
-    inp.addEventListener('input', ()=>{
-      const code = inp.dataset.code;
-      const raw = String(inp.value).replace(',', '.').trim();
-      const val = parseFloat(raw);
-      const changed = !(raw === '' || isNaN(val));
-      if(!changed){
-        delete store[code];               // volta ao padrão da última tabela
-      } else {
-        store[code] = isPct ? (val/100) : val;
-      }
-      inp.classList.toggle('changed', changed);
-      // acende o ✕ do próprio campo na hora, sem esperar o re-render
-      const own = inp.parentElement.querySelector('button.sim-clear[data-field="'
-        + (isComm ? 'comm' : (isMargin ? 'margin' : 'price')) + '"]');
-      if(own) own.classList.toggle('on', changed);
-      // Preço/margem alterados acendem a linha na hora; apagados, ela volta
-      // ao segundo plano. A comissão sozinha não muda esse estado.
-      if(!isComm) refreshRowDim(code, inp);
-      refreshRow(code);
-    });
-  });
-}
-
-function updateSimLegend(){ /* contador vive no cabeçalho do grupo */ }
-
-
-// Comparação lado a lado: a mesma página, com ?cbs=1, abre num quadro à
-// direita. Cada lado tem seus coeficientes, sua simulação e seu orçamento.
-// Lado a lado, as duas tabelas precisam casar linha a linha: mesmo zoom em
-// cada categoria (o menor dos dois) e o começo das tabelas na mesma altura.
-let alinharRaf = null, alinhando = false;
-function agendaAlinhar(){
-  if(alinharRaf) cancelAnimationFrame(alinharRaf);
-  alinharRaf = requestAnimationFrame(alinharLados);
-}
-function alinharLados(){
-  alinharRaf = null;
-  if(alinhando || !document.body.classList.contains('comparando')) return;
-  const fr = document.getElementById('cmpFrame');
-  const d = fr && fr.contentDocument;
-  if(!d) return;
-  const contL = document.getElementById('content'), contR = d.getElementById('content');
-  if(!contL || !contR) return;
-  alinhando = true;
-  try{
-    const bl = contL.querySelectorAll('.cat-block'), br = contR.querySelectorAll('.cat-block');
-    const n = Math.min(bl.length, br.length);
-    for(let i=0;i<n;i++){
-      const zl = parseFloat(bl[i].style.zoom || '1') || 1, zr = parseFloat(br[i].style.zoom || '1') || 1;
-      const z = Math.min(zl, zr);
-      if(Math.abs(zl - z) > 0.0005) bl[i].style.zoom = z.toFixed(3);
-      if(Math.abs(zr - z) > 0.0005) br[i].style.zoom = z.toFixed(3);
-    }
-    contL.style.paddingTop = ''; contR.style.paddingTop = '';
-    const topL = contL.getBoundingClientRect().top + window.scrollY;
-    const topR = fr.getBoundingClientRect().top + window.scrollY + contR.getBoundingClientRect().top;
-    const dif = Math.round(topL - topR);
-    if(dif > 0) contR.style.paddingTop = dif + 'px';
-    else if(dif < 0) contL.style.paddingTop = (-dif) + 'px';
-  } finally { alinhando = false; }
-}
-
-let CBS_PRONTO = false;
-window.cbsPronto = ()=>{
-  CBS_PRONTO = true;
-  const av = document.getElementById('cmpAviso');
-  if(av) av.remove();
-  const fr = document.getElementById('cmpFrame');
-  if(fr) fr.style.visibility = '';
-};
-window.cbsFalhou = cbsFalhou;
-function cbsFalhou(){
-  if(CBS_PRONTO || document.getElementById('cmpAviso')) return;
-  const fr = document.getElementById('cmpFrame');
-  if(!fr) return;
-  fr.style.visibility = 'hidden';
-  fr.style.height = '0px';
-  const av = document.createElement('div');
-  av.id = 'cmpAviso';
-  av.innerHTML = '<b>' + t('cmpFalhaTitulo') + '</b><p>' + t('cmpFalhaTexto') + '</p>'
-    + '<a href="' + location.pathname + '?cbs=1" target="_blank" rel="noopener">' + t('cmpFalhaAbrir') + '</a>'
-    + ' <button type="button" onclick="location.reload()">' + t('cmpFalhaRecarregar') + '</button>';
-  fr.parentNode.insertBefore(av, fr);
-}
-
-// modo: 'pis' (só a tabela atual), 'cbs' (só a CBS 2027) ou 'ambas' (lado a lado).
-function setComparar(modo){
-  if(MODO_CBS) return;
-  const on = (modo === 'cbs' || modo === 'ambas');
-  const main = document.querySelector('main.page');
-  let wrap = document.getElementById('cmpWrap');
-  if(on && !wrap){
-    wrap = document.createElement('div');
-    wrap.id = 'cmpWrap';
-    main.parentNode.insertBefore(wrap, main);
-    wrap.appendChild(main);
-    const fr = document.createElement('iframe');
-    fr.id = 'cmpFrame';
-    fr.title = t('cmpFrameTitle');
-    fr.src = location.pathname + '?cbs=1';
-    fr.addEventListener('load', ()=>{
-      // O quadro cresce junto com o conteúdo: a página inteira rola como uma só.
-      const d = fr.contentDocument;
-      if(!d || !d.body) return;
-      const ajusta = ()=>{ fr.style.height = Math.max(600, d.body.scrollHeight) + 'px'; agendaAlinhar(); };
-      try{ new ResizeObserver(ajusta).observe(d.body); }catch(e){}
-      try{ new ResizeObserver(agendaAlinhar).observe(document.querySelector('main.page')); }catch(e){}
-      ajusta();
-    });
-    wrap.appendChild(fr);
-    // Se a tabela CBS não aparecer em 20 s, mostra um aviso no lugar do
-    // quadro vazio, com um link para abri-la numa aba própria.
-    setTimeout(()=>{ if(!CBS_PRONTO) cbsFalhou(); }, 20000);
-  }
-  document.body.classList.toggle('comparando', modo === 'ambas');
-  document.body.classList.toggle('so-cbs', modo === 'cbs');
-  document.querySelectorAll('#cmpSeg button').forEach(b=>{
-    b.classList.toggle('active', b.dataset.val === modo);
-  });
-  scheduleFitTablesToScreen();
-  agendaAlinhar();
-}
-window.addEventListener('resize', agendaAlinhar);
-window.agendaAlinhar = agendaAlinhar;   // o quadro CBS avisa quando redesenha
-document.querySelectorAll('#cmpSeg button').forEach(btn=>{
-  btn.onclick = ()=>{ setComparar(btn.dataset.val); };
-});
-
-document.querySelectorAll('#viewModeSeg button').forEach(btn=>{
-  btn.onclick = ()=>{
-    if(btn.dataset.val === 'item'){ if(!state.focoOn) abrirFocoJanela(); }
-    else if(state.focoOn){ fecharFocoJanela(); }
-  };
-});
-document.getElementById('focoFecharBtn').onclick = fecharFocoJanela;
-document.getElementById('focoUsdChk').onchange = (e)=>{
-  state.usdOn = !!e.target.checked;
-  if(!state.usdOn){
-    state.usdNova = null;
-    document.getElementById('focoUsdInput').value = '';
-    document.getElementById('usdInput').value = '';
-  }
-  // O painel de Filtros está fora de cena; ele é redesenhado ao fechar.
-  atualizaFoco();
-  if(state.usdOn) document.getElementById('focoUsdInput').focus();
-};
-document.getElementById('focoUsdInput').addEventListener('input', (e)=>{
-  const v = parseFloat(String(e.target.value).replace(',', '.'));
-  state.usdNova = (isNaN(v) || v <= 0) ? null : v;
-  document.getElementById('usdInput').value = e.target.value;
-  atualizaFoco();
-});
-document.getElementById('focoBusca').addEventListener('input', (e)=>{
-  state.focoBusca = e.target.value;
-  state.focoLista = true;
-  atualizaFoco();
-});
-// Clicar no campo abre a lista; sair dela fecha. O clique numa opção tira o
-// foco do campo por um instante e o devolve em seguida (focoAdicionar), por
-// isso o fechamento espera para ver onde o foco parou.
-let focoListaTimer = null;
-// Ligada só no instante em que focoAdicionar devolve o cursor ao campo.
-let focoIgnoraAbertura = false;
-function abreListaFoco(){
-  clearTimeout(focoListaTimer);
-  if(state.focoLista) return;
-  state.focoLista = true;
-  atualizaFoco();
-}
-document.getElementById('focoBusca').addEventListener('focus', ()=>{
-  clearTimeout(focoListaTimer);
-  if(focoIgnoraAbertura){ focoIgnoraAbertura = false; return; }
-  abreListaFoco();
-});
-// O campo pode continuar com o cursor e a lista fechada (logo depois de
-// escolher um item). Aí não há novo 'focus' para reabrir — o clique é que
-// traz a lista de volta.
-document.getElementById('focoBusca').addEventListener('click', ()=>{
-  focoIgnoraAbertura = false;
-  abreListaFoco();
-});
-document.getElementById('focoBusca').addEventListener('blur', ()=>{
-  clearTimeout(focoListaTimer);
-  focoListaTimer = setTimeout(()=>{
-    const el = document.activeElement;
-    if(el && el.closest && el.closest('.foco-pick, .foco-box-busca')) return;
-    if(!state.focoLista) return;
-    state.focoLista = false;
-    atualizaFoco();
-  }, 180);
-});
-// Enter adiciona o primeiro item da lista — digitou o código, já entrou.
-document.getElementById('focoBusca').addEventListener('keydown', (e)=>{
-  if(e.key !== 'Enter') return;
-  e.preventDefault();
-  const primeiro = document.querySelector('#focoCorpo button.foco-opt');
-  if(primeiro) focoAdicionar(primeiro.dataset.code);
-});
-document.addEventListener('keydown', (ev)=>{
-  if(ev.key !== 'Escape' || !state.focoOn) return;
-  // A foto ampliada fecha primeiro; só depois a janela.
-  const fm = document.getElementById('fotoModal');
-  if(fm && !fm.hidden) return;
-  // E a lista suspensa fecha antes da janela.
-  if(state.focoLista){
-    ev.preventDefault();
-    state.focoLista = false;
-    const si = document.getElementById('focoBusca');
-    if(si) si.blur();
-    atualizaFoco();
-    return;
-  }
-  fecharFocoJanela();
-});
-
-// ---------- Foto ampliada ----------
-const fotoModal = document.getElementById('fotoModal');
-function abrirFoto(url, code){
-  document.getElementById('fotoGrande').src = url;
-  document.getElementById('fotoGrande').alt = code || '';
-  document.getElementById('fotoLegenda').textContent = code || '';
-  fotoModal.hidden = false;
-}
-function fecharFoto(){
-  fotoModal.hidden = true;
-  document.getElementById('fotoGrande').src = '';
-}
-document.getElementById('fotoFechar').onclick = fecharFoto;
-// Clicar no fundo fecha; clicar na própria imagem, não.
-fotoModal.onclick = (ev)=>{ if(ev.target === fotoModal) fecharFoto(); };
-// Fotos da coluna da tabela: a tabela é redesenhada a cada filtro, então o
-// clique é tratado aqui, uma vez só, para todas as miniaturas dela.
-document.addEventListener('click', (ev)=>{
-  const b = ev.target.closest && ev.target.closest('td.foto-cell button.foco-thumb');
-  if(!b) return;
-  ev.stopPropagation();
-  abrirFoto(b.dataset.foto, b.dataset.code);
-});
-document.addEventListener('keydown', (ev)=>{
-  if(ev.key === 'Escape' && !fotoModal.hidden) fecharFoto();
-});
-
-// ---------- language ----------
-document.querySelectorAll('#langToggle button').forEach(btn=>{
-  btn.onclick = ()=>{
-    document.querySelectorAll('#langToggle button').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    state.lang = btn.dataset.val;
-    document.documentElement.lang = state.lang === 'en' ? 'en' : 'pt-BR';
-    render();
-  };
-});
-
-// ---------- audience switch + password gate ----------
-const pwModal = document.getElementById('pwModal');
-const pwInput = document.getElementById('pwInput');
-const pwError = document.getElementById('pwError');
-
-// Sem senha de gestão não há o que destravar: o servidor não devolveria
-// custo nem margem de qualquer forma. Só explica o motivo.
-function openPwModal(){
-  pwError.textContent = 'Este módulo exige a senha de gestão. Saia e entre novamente com ela na Central de Acesso.';
-  pwError.style.display = 'block';
-  if(pwInput) pwInput.parentElement.querySelectorAll('input').forEach(i=>i.style.display='none');
-  pwModal.hidden = false;
-}
-function closePwModal(){ pwModal.hidden = true; }
-
-function setAudience(val){
-  document.querySelectorAll('#audienceSeg button').forEach(b=>b.classList.toggle('active', b.dataset.val===val));
-  state.audience = val;
-  state.cats = {};
-  state.simPrices = {}; state.simComms = {}; state.simMargins = {}; // muda a tabela base -> zera a simulação
-  // tabela visível parte alinhada com a Gerência
-  if(val === 'gerencia'){ state.coefVersion = 'ger' + state.icms; }
-  render();
-}
-
-document.querySelectorAll('#audienceSeg button').forEach(btn=>{
-  btn.onclick = ()=>{
-    const val = btn.dataset.val;
-    if(val === 'gerencia' && !gerenciaUnlocked){ openPwModal(); return; }
-    setAudience(val);
-  };
-});
-
-document.getElementById('pwCancel').onclick = closePwModal;
-document.getElementById('pwSubmit').onclick = tryUnlock;
-pwInput.addEventListener('keydown', e=>{ if(e.key === 'Enter') tryUnlock(); });
-
-// O botão Gerência só aparece para quem já entrou com a senha de gestão,
-// então esta função existe apenas como rede de segurança.
-function tryUnlock(){ closePwModal(); }
-
-document.querySelectorAll('#icmsSeg button').forEach(btn=>{
-  btn.onclick = ()=>{
-    document.querySelectorAll('#icmsSeg button').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    state.icms = btn.dataset.val;
-    state.cats = {};
-    state.simPrices = {}; state.simComms = {}; state.simMargins = {}; // muda a tabela base -> zera a simulação
-    if(state.audience==='gerencia'){ state.coefVersion = roleOf(state.coefVersion) + state.icms; }
-    render();
-  };
-});
-document.getElementById('usdChk').onchange = (e)=>{
-  state.usdOn = !!e.target.checked;
-  if(!state.usdOn){ state.usdNova = null; document.getElementById('usdInput').value = ''; }
-  render();
-  if(state.usdOn){ document.getElementById('usdInput').focus(); }
-};
-document.getElementById('usdInput').addEventListener('input', (e)=>{
-  const v = parseFloat(String(e.target.value).replace(',', '.'));
-  state.usdNova = (isNaN(v) || v <= 0) ? null : v;
-  render();
-  // O render redesenha a tabela, não o campo — o foco fica onde estava.
-});
-document.getElementById('searchInput').addEventListener('input', (e)=>{
-  state.search = e.target.value;
-  render();
-});
-
-// ---------- PDF (impressão) ----------
-// A tabela de preços em PDF sai com os MESMOS itens marcados que o orçamento
-// usaria — a diferença é o formato: aqui vão todas as colunas de tabela, lá
-// vai só o preço escolhido de cada item.
-// Tabela completa: imprime o que está na tela, sem o recorte dos itens
-// marcados. Categoria e busca continuam filtrando — o que você vê é o que sai.
-document.getElementById('pdfFullBtn').onclick = ()=>{
-  state.tableMode = false;
-  render();
-  if(!document.querySelector('#content table.price-table')){
-    window.alert(t('pdfFullEmpty'));
-    return;
-  }
-  setTimeout(()=>{ window.print(); }, 80);
-};
-
-document.getElementById('pdfBtn').onclick = ()=>{
-  if(selectedRowCount() === 0){
-    window.alert(t('pdfEmpty'));
-    return;
-  }
-  state.tableMode = true;
-  render();
-  setTimeout(()=>{ window.print(); }, 80);
-};
-
-// ---------- Aviso do painel de Coeficientes ----------
-function showAdminMsg(msg, ok){
-  const el = document.getElementById('adminMsg');
-  el.textContent = msg;
-  el.className = 'admin-msg ' + (ok ? 'ok' : 'err');
-}
-
-// ---------- Botões do orçamento ----------
-document.getElementById('quoteClient').addEventListener('input', (e)=>{
-  state.quoteClient = e.target.value;
-});
-document.getElementById('selNoneBtn').onclick = ()=>{
-  state.selRows = {}; state.rowCol = {};
-  render();
-};
-
-// Gera o orçamento: entra no modo orçamento (só itens/colunas escolhidos),
-// imprime, e volta ao normal quando a caixa de impressão fecha.
-document.getElementById('quoteBtn').onclick = ()=>{
-  if(selectedRowCount() === 0){
-    window.alert(t('quoteEmpty'));
-    return;
-  }
-  state.quoteMode = true;
-  render();
-  setTimeout(()=>{ window.print(); }, 80);
-};
-window.addEventListener('afterprint', ()=>{
-  if(state.quoteMode || state.tableMode){
-    state.quoteMode = false;
-    state.tableMode = false;
-    render();
-  }
-});
-
-/* ===== Tema claro / escuro =====
-   O design system WGI troca de tema só pelos tokens de cor: basta marcar
-   data-theme no <html>. Sem a marca, vale a preferência do sistema. */
-(function(){
-  const btn = document.getElementById('themeBtn');
-  try{
-    const salvo = localStorage.getItem('wgi-tema');
-    if(salvo === 'dark' || salvo === 'light'){
-      document.documentElement.setAttribute('data-theme', salvo);
-    }
-  }catch(e){}
-  if(!btn) return;
-  btn.onclick = ()=>{
-    const atual = document.documentElement.getAttribute('data-theme');
-    const escuro = atual ? atual === 'dark'
-                         : window.matchMedia('(prefers-color-scheme:dark)').matches;
-    const novo = escuro ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', novo);
-    try{ localStorage.setItem('wgi-tema', novo); }catch(e){}
-    // O quadro CBS acompanha o tema.
-    try{
-      const fr = document.getElementById('cmpFrame');
-      if(fr && fr.contentDocument) fr.contentDocument.documentElement.setAttribute('data-theme', novo);
-    }catch(e){}
-    scheduleFitTablesToScreen();
-  };
-})();
-
-/* ===== Quem está logado + sair =====
-   A ferramenta sobe com data-barra="nao", então a barra de identificação do
-   guard.js não aparece: o nome da conta e o botão Sair ficam aqui no header.
-   Trocar de módulo (representante <-> gerência) é sair e entrar de novo com a
-   outra senha, porque quem decide isso é a Central de Acesso. */
-(function(){
-  const pill = document.getElementById('whoPill');
-  const btn  = document.getElementById('sairBtn');
-  const u = (typeof APP !== 'undefined' && APP.usuario) ? APP.usuario : null;
-  if(pill && u){
-    const quem = u.nome || u.email || '';
-    // "Gestão · gestão" seria redundante: só marca o papel quando o nome não diz.
-    pill.textContent = quem + (MODO_GER && !/gest/i.test(quem) ? ' · gestão' : '');
-    pill.hidden = false;
-  }
-  if(btn) btn.onclick = ()=>{ APP.sair(); };
-})();
-
-// O cadeado do botão Gerência reflete a senha usada na Central de Acesso.
-(function(){
-  const btn = document.getElementById('txt-btn-ger');
-  if(btn) btn.classList.toggle('locked', !MODO_GER);
-})();
-
-// O módulo de entrada segue a credencial: com a senha de gestão a tela já
-// abre no Gerencial — é o que essa pessoa veio ver, e trocar na mão toda
-// vez era passo perdido. Sem a senha, o botão fica trancado e a entrada é
-// o Representante.
-if(MODO_GER) setAudience('gerencia');
-else render();
-
-// Catálogo sincronizado: avisa uma vez, já com a tela montada.
-if(SYNC_INFO && SYNC_INFO.n_novos){
-  const novos = SYNC_INFO.novos || [];
-  setTimeout(()=>{
-    toast('<span>' + t('syncNovos')(SYNC_INFO.n_novos) + '</span>'
-        + '<b>' + escAttr(novos.slice(0, 3).join(', ')) + '</b>'
-        + (novos.length > 3 ? '<span class="tcount">+' + (novos.length - 3) + '</span>' : ''));
-  }, 500);
-}
-</script>
-</body>
-</html>
+      cell.classList.toggle('negative', sv.margin !== null && sv.ma
