@@ -472,7 +472,7 @@ th.guia-col{color:var(--s1) !important; background:color-mix(in srgb, var(--s1) 
   border-left:1px dashed var(--s1) !important; border-right:1px dashed var(--s1) !important; cursor:help;
   white-space:nowrap;}
 th.guia-col .tier-pct{color:var(--s1);}
-td.guia-col{color:var(--s1); font-style:italic; font-weight:600; white-space:nowrap;
+td.guia-col{white-space:nowrap;
   background:color-mix(in srgb, var(--s1) 6%, transparent);
   border-left:1px dashed color-mix(in srgb, var(--s1) 55%, transparent);
   border-right:1px dashed color-mix(in srgb, var(--s1) 55%, transparent);}
@@ -3081,6 +3081,23 @@ function guiaDesconto(r, block){
     : marginFromPrice(r.cost, taxaDe(block, ip), price, block.commissions[ip]);
   return { price, margin };
 }
+// Margem do Preço mínimo (igual para todos os itens: desconto fixo sobre o
+// preço padrão, mesmo markup). Calculada sobre um custo qualquer.
+function guiaMargemCol(block){
+  if(!block || !Array.isArray(block.margins) || !block.margins.length) return null;
+  const ip = Number.isInteger(block.padrao) ? block.padrao : 0;
+  const tx = taxaDe(block, ip), c = Number(block.commissions[ip]) || 0;
+  const pr = computePrice(1, tx, Number(block.margins[ip]) || 0, c);
+  if(pr === null) return null;
+  return marginFromPrice(1, tx, pr * (1 - DESCONTO_MAX_REPR), c);
+}
+// Valor sem impostos do Preço mínimo: custo × markup só de margem e comissão.
+function guiaLiquido(r, block, g){
+  if(!g || g.margin === null || r.cost === null || r.cost === undefined) return null;
+  const ip = Number.isInteger(block.padrao) ? block.padrao : 0;
+  const den = 1 - (g.margin + (Number(block.commissions[ip]) || 0));
+  return den > 0.0001 ? r.cost / den : null;
+}
 function icmsOf(key){ return key.match(/\d+/)[0]; }
 
 // O servidor devolve as linhas em ordem de código. A tabela sempre foi
@@ -4750,7 +4767,13 @@ function render(){
         if(showGuia){
           thead += '<th class="guia-col grp-det-col no-print" title="'+escAttr(t('guiaTip'))+'">'
                 +  escAttr(t('guiaCol'))
-                +  '<span class="tier-pct">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(guiaPct))+'</span></th>';
+                +  '<span class="tier-pct guia-base">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(guiaPct))+'</span>'
+                // Margem no título, como nas colunas de preço: com o desconto
+                // fixo sobre o preço padrão ela é a mesma para todos os itens.
+                +  (guiaMargemCol(block) !== null
+                     ? '<span class="tier-pct">'+fmtPct(guiaMargemCol(block))
+                       + ' <small class="tier-margem">'+escAttr(t('tierMargem'))+'</small></span>' : '')
+                +  '</th>';
         }
         if(showLiq){
           thead += '<th class="liq-col grp-det-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
@@ -4849,10 +4872,17 @@ function render(){
           });
           if(detAvail) tds += '<td class="det-col no-print"></td>';
           if(showGuia){
+            // Mesmo formato da coluna padrão: preço, o que entra por fora
+            // (+ CBS/IBS ou + IPI) e, embaixo, o valor sem impostos.
             const g = guiaDesconto(r, block);
+            const ip = Number.isInteger(block.padrao) ? block.padrao : 0;
+            const a27 = !!(block.anos && block.anos[ip] === 2027);
+            const gl = guiaLiquido(r, block, g);
             tds += '<td class="price guia-col no-print" data-label="'+escAttr(t('guiaCol'))+'"'
                 +  ' title="'+escAttr(t('guiaTip'))+'">'+fmtBRL(g.price)
-                +  (g.margin !== null ? '<span class="guia-m">'+t('guiaMargem')+' '+fmtPct(g.margin)+'</span>' : '')
+                +  (a27 ? '<span class="preco-mais">'+escAttr(t('maisCbs'))+'</span>'
+                        : ((r.ipi > 0) ? '<span class="preco-mais">'+escAttr(t('maisIpi'))+'</span>' : ''))
+                +  (gl !== null ? '<span class="liq-sub">'+escAttr(t(a27 ? 'liqAbrev27' : 'liqAbrev26'))+' '+fmtBRL(gl)+'</span>' : '')
                 +  '</td>';
           }
           if(showLiq){
