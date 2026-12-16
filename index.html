@@ -820,6 +820,8 @@ td.sim-margin.negative{color:var(--neg);}
 /* Botão "marcar/limpar toda a coluna" no cabeçalho de cada tabela de preço.
    Fica acima do rótulo da coluna e some na impressão. */
 /* Tabela padrão: estrela no topo da coluna; a escolhida fica em destaque */
+.tier-margem{font-size:.82em; font-weight:500; opacity:.6; text-transform:none; letter-spacing:0;}
+td.price .liq-sub{display:block; font-size:9.5px; font-weight:500; color:var(--s4); opacity:.85; margin-top:1px; white-space:nowrap;}
 button.padrao-btn{
   display:block; margin:0 auto 4px; font:inherit; font-size:9px; font-weight:700;
   letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; cursor:pointer;
@@ -2609,7 +2611,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2659,7 +2661,7 @@ const I18N = {
     simModeTip:"Alternar entre digitar o preço (e ver a margem) ou digitar a margem (e ver o preço)",
     simImpossible:"markup impossível",
     simClearField:"Limpar este campo",
-    detGroupLabel:"Mín. · Líq. · COGS", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", detOpenTip:"Mostrar as colunas Preço mínimo, Preço líquido e COGS", detCloseTip:"Ocultar as colunas Preço mínimo, Preço líquido e COGS",
+    detGroupLabel:"Mín. · COGS", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", detOpenTip:"Mostrar as colunas Preço mínimo e COGS", detCloseTip:"Ocultar as colunas Preço mínimo e COGS",
     simGroupLabel:"Simulação", simGroupOpenTip:"Mostrar as colunas de simulação (preço, comissão e margem)",
     simGroupCloseTip:"Recolher as colunas de simulação", simClear:"Limpar simulação",
     priceCol:"Preço",
@@ -2744,7 +2746,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -2793,7 +2795,7 @@ const I18N = {
     simModeTip:"Switch between typing the price (and seeing the margin) or typing the margin (and seeing the price)",
     simImpossible:"impossible markup",
     simClearField:"Clear this field",
-    detGroupLabel:"Min. · Net · COGS", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
+    detGroupLabel:"Min. · COGS", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
     simGroupLabel:"Simulation", simGroupOpenTip:"Open the simulation columns",
     simGroupCloseTip:"Collapse the simulation columns", simClear:"Clear simulation",
     priceCol:"Price",
@@ -2890,10 +2892,11 @@ function taxaMarkup(icms, pis){
 }
 // Preço líquido: custo × markup só de margem e comissão, sem nenhum
 // imposto no denominador. Usa a margem e a comissão do "Preço" (1ª coluna).
-function precoLiquido(cost, block){
+function precoLiquido(cost, block, i){
   if(cost === null || cost === undefined || isNaN(cost) || !block) return null;
-  const m = Number(block.margins && block.margins[0]) || 0;
-  const c = Number(block.commissions && block.commissions[0]) || 0;
+  i = i || 0;
+  const m = Number(block.margins && block.margins[i]) || 0;
+  const c = Number(block.commissions && block.commissions[i]) || 0;
   const denom = 1 - (m + c);
   if(denom <= 0.0001) return null;
   return cost / denom;
@@ -2979,12 +2982,14 @@ function normalizaNomes(q){
 }
 // Guia de desconto: Preço (1ª coluna) com o desconto máximo do Representante,
 // e a margem que sobra nesse preço (comissão do Preço mantida).
+// Base: a coluna da tabela padrão (sem escolha, a 1ª).
 function guiaDesconto(r, block){
-  const base = r.prices ? r.prices[0] : null;
+  const ip = (block && Number.isInteger(block.padrao)) ? block.padrao : 0;
+  const base = r.prices ? r.prices[ip] : null;
   if(base === null || base === undefined) return { price:null, margin:null };
   const price = base * (1 - DESCONTO_MAX_REPR);
   const margin = (r.cost === null || r.cost === undefined) ? null
-    : marginFromPrice(r.cost, block.icms, block.pis, price, block.commissions[0]);
+    : marginFromPrice(r.cost, block.icms, block.pis, price, block.commissions[ip]);
   return { price, margin };
 }
 function icmsOf(key){ return key.match(/\d+/)[0]; }
@@ -4188,7 +4193,7 @@ function focoFicha(row, block){
     const g = guiaDesconto(row, block);
     html += '<div class="foco-tier foco-guia" title="'+escAttr(t('guiaTip'))+'"><span class="ft-l">'
          +  '<span class="ft-name">'+escAttr(t('guiaCol'))+'</span>'
-         +  '<span class="ft-sub"><span class="ft-tag">'+escAttr(t('guiaSub')(fmtPct(DESCONTO_MAX_REPR)))+'</span>'
+         +  '<span class="ft-sub"><span class="ft-tag">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(fmtPct(DESCONTO_MAX_REPR)))+'</span>'
          +  (g.margin !== null ? '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(g.margin)+'</span>' : '')
          +  '</span></span><span class="ft-sep" aria-hidden="true"></span>'
          +  '<span class="ft-price">'+fmtBRL(g.price)+'</span></div>';
@@ -4483,7 +4488,8 @@ function render(){
   // Preço líquido: o "Preço" (1ª coluna) sem impostos, só custo + margem +
   // comissão. Atual: tira ICMS e PIS/COFINS. CBS 2027: tira só o ICMS
   // (CBS/IBS já ficam fora do preço). Só Gerencial, fora do orçamento/PDF.
-  const showLiq = detOpen && !block.isLegacy;
+  // A coluna Preço líquido saiu: o líquido aparece embaixo de cada preço.
+  const showLiq = false;
 
   // Tanto o orçamento quanto a "tabela em PDF" saem apenas com os itens
   // marcados: são dois documentos diferentes da MESMA seleção.
@@ -4590,7 +4596,8 @@ function render(){
                 +  ((showMarginPct && block.visivel && block.visivel[i] === false)
                      ? '<svg class="ico tier-oculta no-print" aria-label="'+escAttr(t('tierOcultaTip'))+'"><title>'
                        + escAttr(t('tierOcultaTip')) + '</title><use href="#i-eye-off"></use></svg>' : '')
-                +  (showMarginPct ? '<span class="tier-pct">'+fmtPct(block.margins[i])+'</span>' : '')
+                +  (showMarginPct ? '<span class="tier-pct">'+fmtPct(block.margins[i])
+                     + ' <small class="tier-margem">'+escAttr(t('tierMargem'))+'</small></span>' : '')
                 +  '</th>';
         });
         if(detAvail){
@@ -4601,7 +4608,7 @@ function render(){
         if(showGuia){
           thead += '<th class="guia-col grp-det-col no-print" title="'+escAttr(t('guiaTip'))+'">'
                 +  escAttr(t('guiaCol'))
-                +  '<span class="tier-pct">'+escAttr(t('guiaSub')(guiaPct))+'</span></th>';
+                +  '<span class="tier-pct">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(guiaPct))+'</span></th>';
         }
         if(showLiq){
           thead += '<th class="liq-col grp-det-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
@@ -4687,7 +4694,12 @@ function render(){
                 +  ' data-comm="'+escAttr(cTxt)+'"'
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
                 // Taxa USD simulada só na coluna da tabela padrão.
-                +  (i === block.padrao ? tagUsd(r.prices[i], r) : '')+'</td>';
+                +  (i === block.padrao ? tagUsd(r.prices[i], r) : '')
+                // Preço líquido (sem impostos) desta coluna, discreto embaixo.
+                +  ((showMarginPct && !block.isLegacy && precoLiquido(r.cost, block, i) !== null)
+                     ? '<span class="liq-sub no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
+                       + escAttr(t('liqAbrev')) + ' ' + fmtBRL(precoLiquido(r.cost, block, i)) + '</span>'
+                     : '')+'</td>';
           });
           if(detAvail) tds += '<td class="det-col no-print"></td>';
           if(showGuia){
