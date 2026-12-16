@@ -865,6 +865,7 @@ td.sim-margin.negative{color:var(--neg);}
   background:color-mix(in srgb, var(--wine) 8%, var(--card)) !important;
 }
 .price-table td.sim-col.sim-dim{background:color-mix(in srgb, var(--wine) 5%, var(--card)) !important;}
+td.price .preco-mais{margin-left:4px; font-size:9.5px; font-weight:600; color:var(--ink-2); white-space:nowrap;}
 .tier-margem{font-size:.82em; font-weight:500; opacity:.6; text-transform:none; letter-spacing:0;}
 td.price .liq-sub{display:block; font-size:9.5px; font-weight:600; color:var(--ink-2); margin-top:1px; white-space:nowrap;}
 .padrao-btn{
@@ -2481,6 +2482,7 @@ async function loadFromSupabase(){
           DATA.params[k].margins = new Array(r.data.tiers).fill(null);
           // Números das tabelas que a Gerência deixou visíveis (ex.: 1, 2, 4)
           DATA.params[k].nomes = Array.isArray(r.data.nomes) ? r.data.nomes : null;
+          DATA.params[k].anos = Array.isArray(r.data.anos) ? r.data.anos.map(Number) : null;
           DATA.params[k].tabelas = (Array.isArray(r.data.tabelas) && r.data.tabelas.length === r.data.tiers)
             ? r.data.tabelas.map(Number)
             : Array.from({length:r.data.tiers}, (_,j)=>j+1);
@@ -2675,7 +2677,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"sem ICMS, PIS/COFINS", liqAbrev27:"sem ICMS", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2810,7 +2812,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net",
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"no ICMS, PIS/COFINS", liqAbrev27:"no ICMS", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -4833,12 +4835,16 @@ function render(){
                 +  ' data-code="'+escAttr(r.code)+'" data-col="'+i+'"'
                 +  ' data-comm="'+escAttr(cTxt)+'"'
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
+                // O que ainda entra por fora: 2027 = CBS/IBS; 2026 = IPI (se houver).
+                +  (block.anos && block.anos[i] === 2027
+                     ? '<span class="preco-mais">'+escAttr(t('maisCbs'))+'</span>'
+                     : ((r.ipi > 0) ? '<span class="preco-mais">'+escAttr(t('maisIpi'))+'</span>' : ''))
                 // Taxa USD simulada só na coluna da tabela padrão.
                 +  (i === block.padrao ? tagUsd(r.prices[i], r) : '')
                 // Preço líquido (sem impostos) desta coluna, discreto embaixo.
                 +  ((showMarginPct && !block.isLegacy && precoLiquido(r.cost, block, i) !== null)
                      ? '<span class="liq-sub no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
-                       + escAttr(t('liqAbrev')) + ' ' + fmtBRL(precoLiquido(r.cost, block, i)) + '</span>'
+                       + escAttr(t(block.anos && block.anos[i] === 2027 ? 'liqAbrev27' : 'liqAbrev26')) + ' ' + fmtBRL(precoLiquido(r.cost, block, i)) + '</span>'
                      : '')+'</td>';
           });
           if(detAvail) tds += '<td class="det-col no-print"></td>';
