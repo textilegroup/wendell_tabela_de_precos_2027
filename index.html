@@ -970,6 +970,45 @@ th.det-group-head:not(.collapsed) button.det-group-btn{
   border-color:var(--line); background:transparent; color:var(--ink-2);
 }
 
+/* ===== Botões de grupo de colunas (Mín./Líq./COGS e Simulação) =====
+   Recolhido: botão cheio, "MOSTRAR" + nome do grupo. Aberto: contorno,
+   "OCULTAR" + nome. A faixa colorida no topo das colunas tem a cor do botão,
+   então dá para ver de relance quais colunas cada botão abre e fecha. */
+.grp-det{--g:var(--s3);}
+.grp-sim{--g:var(--wine);}
+.price-table th.grp-det-col{--g:var(--s3); box-shadow:inset 0 3px 0 var(--g) !important;}
+.price-table th.sim-col{box-shadow:inset 0 3px 0 var(--wine) !important;}
+.price-table th.grp-head, .price-table th.grp-head.collapsed{
+  width:auto !important; min-width:0 !important; padding:6px 5px !important;
+  vertical-align:middle; text-align:center !important;
+}
+.price-table th.sim-col.sim-group-head:not(.collapsed){min-width:170px !important;}
+button.grp-btn{
+  font:inherit; display:inline-flex; align-items:center; gap:5px;
+  padding:5px 9px 5px 6px; border-radius:8px; cursor:pointer;
+  border:1.5px solid var(--g); background:var(--g); color:#fff;
+  text-align:left; white-space:nowrap; line-height:1.1;
+  box-shadow:0 1px 3px color-mix(in srgb, var(--g) 35%, transparent);
+}
+button.grp-btn .ico{width:13px; height:13px; flex:none;}
+button.grp-btn .grp-txt b{display:block; font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase;}
+button.grp-btn .grp-txt small{display:block; font-size:9.5px; font-weight:600; letter-spacing:.01em; text-transform:none; opacity:.92; margin-top:1px;}
+button.grp-btn:hover{filter:brightness(1.08);}
+button.grp-btn.is-open{background:transparent; color:var(--g); box-shadow:none;}
+button.grp-btn.is-open:hover{background:color-mix(in srgb, var(--g) 10%, transparent); filter:none;}
+th.sim-group-head.grp-head button.grp-btn.is-open{margin-bottom:6px;}
+/* "Você digita: [O preço | A margem]" */
+.sim-mode-cap{display:block; font-size:9px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--ink-2); margin:0 0 3px;}
+.price-table th.sim-col .sim-mode-switch{display:inline-flex !important; width:auto; flex-direction:row !important;
+  border:1.5px solid var(--wine); border-radius:8px; padding:2px; gap:2px; background:var(--card);}
+.price-table th.sim-col .sim-mode-opt{flex:none; font-size:10.5px !important; font-weight:700; padding:4px 10px !important;
+  border-radius:6px; border:0; text-transform:none; letter-spacing:0;}
+.price-table th.sim-col .sim-mode-opt:not(.on){background:transparent; color:var(--ink-2);}
+/* COGS: custo em cima, COGS aplicado embaixo em fonte secundária */
+td.cost-col .cogs-aplicado{display:block; font-size:9px; font-weight:600;
+  letter-spacing:.04em; color:var(--ink-3); margin-top:1px;}
+
 /* ===== Módulo recolhível "Visualizar simulação" ===== */
 .sim-toggle{
   display:flex; align-items:center; gap:9px; width:100%;
@@ -2579,13 +2618,13 @@ const I18N = {
     toastColOut:(n)=> n + " itens removidos",
     toastTotal:(n)=> n + (n===1 ? " item no orçamento" : " itens no orçamento"),
     pickTip:"Usar este preço no orçamento",
-    simModeMarginFromPrice:"Margem pelo preço", simModePriceFromMargin:"Preço pela margem",
+    simModeMarginFromPrice:"O preço", simModePriceFromMargin:"A margem",
     simMarginInCol:"Simular margem", simPriceOutCol:"Preço resultante",
     simModeTip:"Alternar entre digitar o preço (e ver a margem) ou digitar a margem (e ver o preço)",
     simImpossible:"markup impossível",
     simClearField:"Limpar este campo",
-    detGroupLabel:"Mín. · líq. · custo", detOpenTip:"Mostrar Preço mínimo, Preço líquido, COGS e Custo", detCloseTip:"Ocultar Preço mínimo, Preço líquido, COGS e Custo",
-    simGroupLabel:"Simulação", simGroupOpenTip:"Abrir as colunas de simulação",
+    detGroupLabel:"Mín. · Líq. · COGS", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", detOpenTip:"Mostrar as colunas Preço mínimo, Preço líquido e COGS", detCloseTip:"Ocultar as colunas Preço mínimo, Preço líquido e COGS",
+    simGroupLabel:"Simulação", simGroupOpenTip:"Mostrar as colunas de simulação (preço, comissão e margem)",
     simGroupCloseTip:"Recolher as colunas de simulação", simClear:"Limpar simulação",
     priceCol:"Preço",
     quoteEmpty:"Selecione ao menos um item para gerar o orçamento.",
@@ -2712,12 +2751,12 @@ const I18N = {
     toastColOut:(n)=> n + " items removed",
     toastTotal:(n)=> n + (n===1 ? " item in the quote" : " items in the quote"),
     pickTip:"Use this price in the quote",
-    simModeMarginFromPrice:"Margin from price", simModePriceFromMargin:"Price from margin",
+    simModeMarginFromPrice:"The price", simModePriceFromMargin:"The margin",
     simMarginInCol:"Simulate margin", simPriceOutCol:"Resulting price",
     simModeTip:"Switch between typing the price (and seeing the margin) or typing the margin (and seeing the price)",
     simImpossible:"impossible markup",
     simClearField:"Clear this field",
-    detGroupLabel:"Min. · net · cost", detOpenTip:"Show Minimum price, Net price, COGS and Cost", detCloseTip:"Hide Minimum price, Net price, COGS and Cost",
+    detGroupLabel:"Min. · Net · COGS", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
     simGroupLabel:"Simulation", simGroupOpenTip:"Open the simulation columns",
     simGroupCloseTip:"Collapse the simulation columns", simClear:"Clear simulation",
     priceCol:"Price",
@@ -3867,14 +3906,14 @@ function bindSelection(block, codigosEmTela){
   });
   // Abre/recolhe Preço mínimo, Preço líquido, COGS e Custo. Com as duas
   // tabelas lado a lado, o quadro CBS acompanha (e vice-versa).
-  document.querySelectorAll('button.det-group-btn').forEach(btn=>{
+  document.querySelectorAll('button.grp-btn[data-grp="det"]').forEach(btn=>{
     btn.addEventListener('click', (ev)=>{
       ev.stopPropagation();
       setDetOpen(!state.detOpen, true);
     });
   });
   // Abre/recolhe o grupo de colunas de simulação
-  document.querySelectorAll('button.sim-group-btn').forEach(btn=>{
+  document.querySelectorAll('button.grp-btn[data-grp="sim"]').forEach(btn=>{
     btn.addEventListener('click', (ev)=>{
       ev.stopPropagation();
       state.simOpen = !state.simOpen;
@@ -3883,6 +3922,16 @@ function bindSelection(block, codigosEmTela){
   });
 }
 
+// Botão de grupo de colunas. Recolhido: cheio, "MOSTRAR" + nome do grupo.
+// Aberto: contorno, "OCULTAR" + nome. A cor é a mesma da faixa no topo das
+// colunas do grupo, para ficar claro a quais colunas ele se refere.
+function grpBtn(grp, aberto, nome, dica){
+  return '<button type="button" class="grp-btn grp-'+grp+(aberto ? ' is-open' : '')+'" data-grp="'+grp+'"'
+    + ' title="'+escAttr(dica)+'" aria-label="'+escAttr(dica)+'" aria-expanded="'+(aberto ? 'true' : 'false')+'">'
+    + '<svg class="ico" aria-hidden="true"><use href="#'+(aberto ? 'i-chevron-left' : 'i-chevron')+'"></use></svg>'
+    + '<span class="grp-txt"><b>'+escAttr(t(aberto ? 'grpOcultar' : 'grpMostrar'))+'</b>'
+    + '<small>'+escAttr(nome)+'</small></span></button>';
+}
 function setDetOpen(aberto, propaga){
   state.detOpen = !!aberto;
   render();
@@ -4053,7 +4102,7 @@ function focoFicha(row, block){
     const pTxt = (sv.price !== null && sv.price > 0) ? sv.price.toFixed(2) : '0.00';
     html += '<div class="foco-sim">'
       + '<div class="foco-sim-head"><span class="foco-sim-title">'+t('simGroupLabel')+'</span>'
-      +   '<span>'
+      +   '<span><small class="sim-mode-cap" style="display:inline;margin-right:4px">'+escAttr(t('simModeCap'))+'</small>'
       +     '<button class="foco-mode'+(!byMargin?' on':'')+'" type="button" data-code="'+cod+'" data-mode="margemPeloPreco">'+t('simModeMarginFromPrice')+'</button>'
       +     '<button class="foco-mode'+(byMargin?' on':'')+'" type="button" data-code="'+cod+'" data-mode="precoPelaMargem">'+t('simModePriceFromMargin')+'</button>'
       +   '</span></div>'
@@ -4433,23 +4482,23 @@ function render(){
                 +  '</th>';
         });
         if(detAvail){
-          const tip = escAttr(t(detOpen ? 'detCloseTip' : 'detOpenTip'));
-          thead += '<th class="det-col det-group-head no-print'+(detOpen ? '' : ' collapsed')+'">'
-                +  '<button type="button" class="det-group-btn" title="'+tip+'" aria-label="'+tip+'"'
-                +  ' aria-expanded="'+(detOpen ? 'true' : 'false')+'">'
-                +  '<svg class="ico sm" aria-hidden="true"><use href="#'+(detOpen ? 'i-chevron-left' : 'i-chevron')+'"></use></svg>'
-                +  '<span class="dgl">'+escAttr(t('detGroupLabel'))+'</span></button></th>';
+          thead += '<th class="det-col grp-det-col grp-head no-print'+(detOpen ? '' : ' collapsed')+'">'
+                +  grpBtn('det', detOpen, t('detGroupLabel'), t(detOpen ? 'detCloseTip' : 'detOpenTip'))
+                +  '</th>';
         }
         if(showGuia){
-          thead += '<th class="guia-col no-print" title="'+escAttr(t('guiaTip'))+'">'
+          thead += '<th class="guia-col grp-det-col no-print" title="'+escAttr(t('guiaTip'))+'">'
                 +  escAttr(t('guiaCol'))
                 +  '<span class="tier-pct">'+escAttr(t('guiaSub')(guiaPct))+'</span></th>';
         }
         if(showLiq){
-          thead += '<th class="liq-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
+          thead += '<th class="liq-col grp-det-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
                 +  escAttr(t('liqCol'))
                 +  '<span class="tier-pct">'+escAttr(MODO_CBS ? t('liqSubCbs') : t('liqSub'))+'</span></th>';
         }
+        // COGS fica junto do Preço mínimo e do Preço líquido: o grupo que o
+        // botão abre e fecha é contínuo.
+        if(showCost){ thead += '<th class="cost-col grp-det-col" title="'+escAttr(t('cogsTip'))+'">'+t('costCol')+'</th>'; }
       }
       // Grupo de simulação: fica SEMPRE visível como um grupo recolhido no
       // cabeçalho (nunca some da tabela) e abre/fecha as três colunas no lugar.
@@ -4459,8 +4508,9 @@ function render(){
           // Coluna de entrada muda conforme o modo escolhido na chave
           const inLabel  = byMargin ? t('simMarginInCol') : t('simPriceCol');
           const outLabel = byMargin ? t('simPriceOutCol') : t('simMarginCol');
-          thead += '<th class="sim-col sim-group-head">'
-                +  '<button class="sim-group-btn" title="'+escAttr(t('simGroupCloseTip'))+'"><svg class="ico sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg><span class="sgl">'+t('simGroupLabel')+'</span></button>'
+          thead += '<th class="sim-col sim-group-head grp-head">'
+                +  grpBtn('sim', true, t('simGroupLabel'), t('simGroupCloseTip'))
+                +  '<span class="sim-mode-cap">'+escAttr(t('simModeCap'))+'</span>'
                 +  '<span class="sim-mode-switch" title="'+escAttr(t('simModeTip'))+'">'
                 +    '<button class="sim-mode-opt'+(!byMargin?' on':'')+'" data-mode="margemPeloPreco">'+t('simModeMarginFromPrice')+'</button>'
                 +    '<button class="sim-mode-opt'+(byMargin?' on':'')+'" data-mode="precoPelaMargem">'+t('simModePriceFromMargin')+'</button>'
@@ -4471,8 +4521,8 @@ function render(){
           thead += '<th class="sim-col sim-comm-col">'+t('simCommCol')+'</th>';
           thead += '<th class="sim-col sim-out-col">'+outLabel+'</th>';
         } else {
-          thead += '<th class="sim-col sim-group-head collapsed">'
-                +  '<button class="sim-group-btn" title="'+escAttr(t('simGroupOpenTip'))+'" aria-label="'+escAttr(t('simGroupOpenTip'))+'"><svg class="ico sm" aria-hidden="true"><use href="#i-chevron"></use></svg><span class="sgl">'+t('simGroupLabel')+'</span></button></th>';
+          thead += '<th class="sim-col sim-group-head grp-head collapsed">'
+                +  grpBtn('sim', false, t('simGroupLabel'), t('simGroupOpenTip')) + '</th>';
         }
       }
       // Custo: só na Gerência e nunca no orçamento do cliente. Fica logo
@@ -4480,7 +4530,6 @@ function render(){
       if(showCogs){
         thead += '<th class="cogs-col" title="'+escAttr(t('cogsTip'))+'">'+t('cogsCol')+'</th>';
       }
-      if(showCost){ thead += '<th class="cost-col">'+t('costCol')+'</th>'; }
       if(!MODO_CBS) thead += '<th class="ipi-col">'+t('ipiCol')+'</th>';
       if(MODO_CBS) thead += '<th class="ipi-col cbs-col" title="'+escAttr(t('cbsTip'))+'">'+t('cbsCol')+'</th>';
       thead += '</tr></thead>';
@@ -4538,6 +4587,13 @@ function render(){
           if(showLiq){
             tds += '<td class="price liq-col no-print" data-label="'+escAttr(t('liqCol'))+'">'
                 +  fmtBRL(precoLiquido(r.cost, block))+'</td>';
+          }
+          if(showCost){
+            // Custo em R$ e, embaixo, qual COGS foi aplicado (COGS2, ESPECIAL...).
+            tds += '<td class="cost-col" data-label="'+t('costCol')+'">'+fmtCost(r.cost)
+                +  (custoUsd(r) === null ? '' : '<span class="usd-conv">'+fmtCost(custoUsd(r))+'</span>')
+                +  (r.fonte ? '<span class="cogs-aplicado">'+escAttr(r.fonte)+'</span>' : '')
+                +  '</td>';
           }
         }
         // Colunas de simulação. A chave no cabeçalho decide quem é entrada:
@@ -4611,11 +4667,6 @@ function render(){
         if(showCogs){
           tds += '<td class="cogs-col" data-label="'+t('cogsCol')+'">'+cogsCell(r)+'</td>';
         }
-        if(showCost){
-          tds += '<td class="cost-col" data-label="'+t('costCol')+'">'+fmtCost(r.cost)
-              +  (custoUsd(r) === null ? '' : '<span class="usd-conv">'+fmtCost(custoUsd(r))+'</span>')
-              +  '</td>';
-        }
         if(!MODO_CBS) tds += '<td class="ipi ipi-col" data-label="'+t('ipiCol')+'">'+(r.ipi!==null && r.ipi!==undefined ? fmtPct(r.ipi) : '—')+'</td>';
         if(MODO_CBS){
           tds += '<td class="ipi ipi-col cbs-col" data-label="'+t('cbsCol')+'" title="'+escAttr(t('cbsTip'))+'">'
@@ -4644,6 +4695,7 @@ function render(){
       if(detAvail) cTds += '<td class="commission-value det-col no-print"></td>';
       if(showGuia) cTds += '<td class="commission-value guia-col no-print">—</td>';
       if(showLiq) cTds += '<td class="commission-value liq-col no-print">—</td>';
+      if(showCost) cTds += '<td class="commission-value cost-col">—</td>';
       // As colunas de simulação não têm comissão definida — ficam vazias,
       // mas precisam existir para o alinhamento das colunas não quebrar.
       if(simAvailable){
@@ -4651,7 +4703,6 @@ function render(){
         for(let k=0;k<n;k++) cTds += '<td class="sim-col commission-value">—</td>';
       }
       if(showCogs) cTds += '<td class="commission-value cogs-col">—</td>';
-      if(showCost) cTds += '<td class="commission-value cost-col">—</td>';
       if(!MODO_CBS) cTds += '<td class="commission-value ipi-col">—</td>';
       if(MODO_CBS) cTds += '<td class="commission-value ipi-col cbs-col">—</td>';
       commissionRow.innerHTML = cTds;
