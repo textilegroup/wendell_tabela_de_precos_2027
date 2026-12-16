@@ -425,6 +425,17 @@ td.coef-readonly{background:var(--sunk); color:var(--ink-2); font-weight:600;}
 /* 2027: cabeçalho de cada tabela com olho (Representante vê?) e excluir */
 .coef-th{display:flex; align-items:center; justify-content:center; gap:3px; flex-wrap:wrap;}
 /* Nome da coluna, editável: parece texto, vira campo ao passar/clicar */
+/* Chave Impostos 2026 / 2027 de cada coluna: o ano escolhido fica cheio */
+.coef-ano-col{display:flex; gap:2px; padding:2px; margin:0 auto 5px; width:max-content;
+  border:1.5px solid var(--s2); border-radius:8px; background:var(--card);}
+.coef-ano-btn{font:inherit; font-size:8.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase;
+  padding:3px 6px; border:0; border-radius:5px; cursor:pointer; background:transparent; color:var(--ink-3); white-space:nowrap;}
+.coef-ano-btn:hover:not(.on):not(:disabled){color:var(--s2); background:color-mix(in srgb, var(--s2) 10%, transparent);}
+.coef-ano-btn.on{background:var(--s2); color:#fff; cursor:default;}
+.coef-ano-col.off{opacity:.5;}
+.coef-ano-btn:disabled{cursor:not-allowed;}
+.coef-ano-linha{flex:0 0 100%; display:flex; justify-content:center;}
+td.coef-na{color:var(--ink-3); opacity:.6;}
 input.coef-nome{
   font:inherit; font-weight:700; font-size:10px; letter-spacing:.06em; text-transform:uppercase;
   width:9.5ch; min-width:0; padding:2px 4px; text-align:center; color:inherit;
@@ -2062,12 +2073,7 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
   </section>
 
   <section class="panel admin-panel no-print" id="coefPanel" style="display:none;">
-    <div class="panel-title-row"><h3 class="panel-title"><span id="txt-coefTitle">Coeficientes de Venda por ICMS</span><span class="cmp-tag" id="txt-cmpTagCoef">PIS/COFINS</span></h3>
-      <!-- Chave do painel: Impostos 2026 (PIS/COFINS) ou 2027 (CBS/IBS) -->
-      <div class="coef-ano no-print" id="coefAnoSeg" role="group" aria-label="Impostos">
-        <button type="button" data-ano="2026">Impostos 2026</button>
-        <button type="button" data-ano="2027">Impostos 2027</button>
-      </div></div>
+    <div class="panel-title-row"><h3 class="panel-title"><span id="txt-coefTitle">Coeficientes de Venda por ICMS</span><span class="cmp-tag" id="txt-cmpTagCoef">PIS/COFINS</span></h3></div>
     <p class="admin-hint" id="txt-coefHint">Ajuste margem, comissão, ICMS e PIS/COFINS de cada versão. Os preços de todas as tabelas são recalculados automaticamente.</p>
     <div class="coef-tabs" id="coefTabs"></div>
     <div class="coef-wrap">
@@ -2322,6 +2328,8 @@ let NOMES_OK = false;
 // Idem para a coluna "padrao" (migracao-tabela-padrao.sql). Sem ela, a
 // tabela padrão fica guardada só neste navegador.
 let PADRAO_OK = false;
+// Idem para a coluna "anos" (imposto 2026/2027 de cada coluna de preço).
+let ANOS_OK = false;
 
 // O prefixo numérico do código define a família do produto (6=Nãotecidas,
 // 7=Tecidas, 8=Malhas). Produtos como "7FB40PAEA" já vieram cadastrados em
@@ -2373,6 +2381,13 @@ function aplicarParamsServidor(raw){
       if(Array.isArray(row.tabelas)) DATA.params[key].tabelas = row.tabelas.map(Number);
       // Nome de cada coluna de preço (vazio = "Preço", "Preço 2"...).
       if('nomes' in row) NOMES_OK = true;
+      if('anos' in row) ANOS_OK = true;
+      DATA.params[key].anos = Array.isArray(row.anos) ? row.anos.map(Number) : null;
+      if(!MODO_CBS){
+        // A página 2026 também guarda CBS/IBS (para colunas no imposto 2027).
+        if(row.cbs !== null && row.cbs !== undefined) DATA.params[key].cbs = Number(row.cbs);
+        if(row.ibs !== null && row.ibs !== undefined) DATA.params[key].ibs = Number(row.ibs);
+      }
       DATA.params[key].nomes = Array.isArray(row.nomes) ? row.nomes.map(x=>x ? String(x) : null) : null;
       // Tabela padrão (só Gerencial): a coluna sobre a qual a taxa USD é simulada.
       if('padrao' in row) PADRAO_OK = true;
@@ -2508,6 +2523,10 @@ async function saveCoefficientsToSupabase(versionKey){
              tabelas: roleOf(k) === 'repr' ? (q.tabelas || null) : null,
              updated_at: agora };
     if(PADRAO_OK && roleOf(k) === 'ger') linha.padrao = padraoDe(k);
+    if(ANOS_OK){
+      linha.anos = q.margins.map((_,i)=>anoDe(q, i));
+      if(!MODO_CBS){ linha.cbs = (q.cbs === undefined ? null : q.cbs); linha.ibs = (q.ibs === undefined ? null : q.ibs); }
+    }
     if(NOMES_OK) linha.nomes = Array.isArray(q.nomes) && q.nomes.some(Boolean) ? q.nomes : null;
     // Modo CBS grava CBS e IBS; o PIS/COFINS da linha é mantido (o banco exige).
     if(MODO_CBS){
@@ -2751,7 +2770,7 @@ const I18N = {
     coefMinVis:"O Representante precisa ver pelo menos 1 preço.",
     tierOcultaTip:"Só no Gerencial — o Representante não vê este preço",
     coefAjuste:"Ajuste", coefMargem:"Margem", coefComissao:"Comissão", coefVartabs:"Var. entre preços",
-    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS", coefCbsIbs:"CBS/IBS", coefAnoPendente:"Há uma edição não atribuída neste painel. Trocar de ano sem salvar?",
+    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS", coefCbsIbs:"CBS/IBS", coefAnoBtn:(a)=>"Impostos " + a, coefAnoTip:"Imposto usado no cálculo deste preço", coefAnoSemBanco:"Para escolher o ano por coluna, aplique antes a atualização do banco (migracao-anos-precos.sql).", coefAnoPendente:"Há uma edição não atribuída neste painel. Trocar de ano sem salvar?",
     cbsCol:"CBS + IBS", cbsTip:"CBS e IBS (reforma tributária 2027) não estão no preço: são cobrados à parte, sobre (preço − ICMS), como o IPI.",
     cmpLabel:"Tributação", cmpPis:"IMPOSTOS 2026", cmpCbs:"IMPOSTOS 2027", cmpAmbas:"Ambas",
     cmpTagAtual:"ICMS - PIS/COFINS 2026", cmpTagCbs:"ICMS - CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)", cmpFalhaTitulo:"Não foi possível abrir a tabela CBS/IBS aqui.", cmpFalhaTexto:"A tabela da tributação 2027 não carregou dentro da comparação. Abra numa aba própria ou recarregue a página.", cmpFalhaAbrir:"Abrir tabela CBS/IBS", cmpFalhaRecarregar:"Recarregar",
@@ -2885,7 +2904,7 @@ const I18N = {
     tierOcultaTip:"Management only — sales reps don't see this price",
     coefHint:"Adjust margin, commission, ICMS and PIS/COFINS for each ICMS rate. The markup is the same in both views. Use each price's eye to decide whether sales reps see it, ✕ to delete it and \"Add price\" to create one (1 to 5 prices). Sales reps see theirs numbered in sequence. Every price is recalculated automatically.",
     coefAjuste:"Adjustment", coefMargem:"Margin", coefComissao:"Commission", coefVartabs:"Var. between prices",
-    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS", coefCbsIbs:"CBS/IBS", coefAnoPendente:"There is an unapplied edit in this panel. Switch year without saving?",
+    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS", coefCbsIbs:"CBS/IBS", coefAnoBtn:(a)=>a + " taxes", coefAnoTip:"Taxes used to compute this price", coefAnoSemBanco:"To choose the year per column, first apply the database update (migracao-anos-precos.sql).", coefAnoPendente:"There is an unapplied edit in this panel. Switch year without saving?",
     cbsCol:"CBS + IBS", cbsTip:"CBS and IBS (2027 tax reform) are not in the price: they are charged separately, on (price − ICMS), like IPI.",
     cmpLabel:"Taxes", cmpPis:"TAXES 2026", cmpCbs:"TAXES 2027", cmpAmbas:"Both",
     cmpTagAtual:"ICMS - PIS/COFINS 2026", cmpTagCbs:"ICMS - CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)", cmpFalhaTitulo:"Could not open the CBS/IBS table here.", cmpFalhaTexto:"The 2027 tax table did not load inside the comparison. Open it in its own tab or reload the page.", cmpFalhaAbrir:"Open CBS/IBS table", cmpFalhaRecarregar:"Reload",
@@ -2926,6 +2945,29 @@ function taxaMarkup(icms, pis){
   if(MODO_CBS) return icms*(1+pis)/(1+icms*pis);
   return icms + pis*(1-icms);
 }
+// Cada coluna de preço escolhe o imposto do ano: 2026 (ICMS + PIS/COFINS,
+// dentro do preço) ou 2027 (ICMS efetivo com CBS/IBS, que ficam fora do
+// preço). Sem escolha, vale o ano da página (2026 aqui, 2027 no quadro CBS).
+const ANO_PAGINA = MODO_CBS ? 2027 : 2026;
+function anoDe(q, i){
+  const a = (q && Array.isArray(q.anos)) ? Number(q.anos[i]) : NaN;
+  return (a === 2026 || a === 2027) ? a : ANO_PAGINA;
+}
+function pis2026De(q){
+  const v = MODO_CBS ? q.pis2026 : q.pis;
+  return (v === null || v === undefined || isNaN(v)) ? 0.0925 : Number(v);
+}
+function cbsIbsDe(q){
+  const c = (q.cbs === null || q.cbs === undefined || isNaN(q.cbs)) ? CBS_PADRAO : Number(q.cbs);
+  const b = (q.ibs === null || q.ibs === undefined || isNaN(q.ibs)) ? IBS_PADRAO : Number(q.ibs);
+  return c + b;
+}
+function taxaDe(q, i){
+  const icms = Number(q.icms) || 0;
+  if(anoDe(q, i) === 2027){ const c = cbsIbsDe(q); return icms*(1+c)/(1+icms*c); }
+  const pis = pis2026De(q);
+  return icms + pis*(1-icms);
+}
 // Preço líquido: custo × markup só de margem e comissão, sem nenhum
 // imposto no denominador. Usa a margem e a comissão do "Preço" (1ª coluna).
 function precoLiquido(cost, block, i){
@@ -2937,9 +2979,9 @@ function precoLiquido(cost, block, i){
   if(denom <= 0.0001) return null;
   return cost / denom;
 }
-function computePrice(cost, icms, pis, margin, commission){
+function computePrice(cost, taxa, margin, commission){
   const comm = (commission === null || commission === undefined || isNaN(commission)) ? 0 : commission;
-  const denom = 1 - (taxaMarkup(icms, pis) + comm + margin);
+  const denom = 1 - (taxa + comm + margin);
   if(denom <= 0.0001) return null;   // markup impossível
   return cost / denom;
 }
@@ -2953,17 +2995,17 @@ function computePrice(cost, icms, pis, margin, commission){
 // O markup embute impostos + comissão + margem no denominador:
 // price = cost / (1 - (icms + pis*(1-icms) + comissao + margem))
 // Se a soma chegar a 100% o denominador zera e o preço é impossível.
-function priceFromMargin(cost, icms, pis, margin, commission){
+function priceFromMargin(cost, taxa, margin, commission){
   const comm = (commission === null || commission === undefined || isNaN(commission)) ? 0 : commission;
   const m = (margin === null || margin === undefined || isNaN(margin)) ? 0 : margin;
-  const denom = 1 - (taxaMarkup(icms, pis) + comm + m);
+  const denom = 1 - (taxa + comm + m);
   if(denom <= 0.0001) return null;   // markup impossível
   return cost / denom;
 }
-function marginFromPrice(cost, icms, pis, price, commission){
+function marginFromPrice(cost, taxa, price, commission){
   if(!price || price <= 0) return null;
   const comm = (commission === null || commission === undefined || isNaN(commission)) ? 0 : commission;
-  return 1 - taxaMarkup(icms, pis) - comm - (cost/price);
+  return 1 - taxa - comm - (cost/price);
 }
 
 function roleOf(key){ return key.indexOf('ger') === 0 ? 'ger' : 'repr'; }
@@ -3025,7 +3067,7 @@ function guiaDesconto(r, block){
   if(base === null || base === undefined) return { price:null, margin:null };
   const price = base * (1 - DESCONTO_MAX_REPR);
   const margin = (r.cost === null || r.cost === undefined) ? null
-    : marginFromPrice(r.cost, block.icms, block.pis, price, block.commissions[ip]);
+    : marginFromPrice(r.cost, taxaDe(block, ip), price, block.commissions[ip]);
   return { price, margin };
 }
 function icmsOf(key){ return key.match(/\d+/)[0]; }
@@ -3061,7 +3103,7 @@ function currentBlock(){
         usd: (prod.usd === null || prod.usd === undefined) ? null : prod.usd,
         visivel: prod.visivel !== false,
         cost: prod.cost, // necessário para calcular a margem da simulação
-        prices: p.margins.map((m,i)=>computePrice(prod.cost, p.icms, p.pis, m, p.commissions[i]))
+        prices: p.margins.map((m,i)=>computePrice(prod.cost, taxaDe(p, i), m, p.commissions[i]))
       }))
     : ordemOriginal(((PRECOS[state.icms] && PRECOS[state.icms].rows) || []).map(r=>({
         cat: r.cat, code: r.code, color: r.color, ipi: r.ipi,
@@ -3081,7 +3123,8 @@ function currentBlock(){
       ? p.tabelas : p.margins.map((_,i)=>i+1),
     // Olho de cada coluna (só nas versões de Gerencial)
     visivel: (roleOf(key) === 'ger' && Array.isArray(p.visivel)) ? p.visivel : null,
-    icms: p.icms, pis: p.pis, // idem — usados na simulação de preço/margem
+    icms: p.icms, pis: p.pis, pis2026: p.pis2026, // idem — usados na simulação de preço/margem
+    anos: p.margins.map((_,i)=>anoDe(p, i)),
     cbs: p.cbs, ibs: p.ibs,   // só no modo CBS: informados à parte, como o IPI
     rows, isLegacy:false
   };
@@ -3098,9 +3141,8 @@ function coefAtual(key){
 
 function computeVarTabs(key){
   const p = coefAtual(key);
-  const base = taxaMarkup(p.icms, p.pis);
-  // mesmo denominador do preço: impostos + comissão + margem
-  const denom = p.margins.map((m,i)=>1-(base+(p.commissions[i]||0)+m));
+  // mesmo denominador do preço: impostos (do ano da coluna) + comissão + margem
+  const denom = p.margins.map((m,i)=>1-(taxaDe(p, i)+(p.commissions[i]||0)+m));
   return denom.map((d,i)=> i===denom.length-1 ? 0 : (denom[i+1]/d)-1);
 }
 
@@ -3139,6 +3181,8 @@ function espelhaRepr(gerKey){
   r.adjust      = idx.map(i=>adj[i] || 0);
   r.tabelas     = idx.map(i=>i+1);
   r.nomes       = idx.map(i=>(Array.isArray(g.nomes) && g.nomes[i]) || null);
+  r.anos        = idx.map(i=>anoDe(g, i));
+  r.pis2026     = g.pis2026;
   return rKey;
 }
 
@@ -3198,6 +3242,12 @@ function renderCoefPanel(){
   const oculta = i => vis[i] ? '' : ' coef-col-oculta';
   for(let i=0;i<n;i++){
     thead += '<th class="'+oculta(i).trim()+'"><span class="coef-th">'
+      + '<span class="coef-ano-linha"><span class="coef-ano-col'+(ANOS_OK ? '' : ' off')+'" role="group" aria-label="'+escAttr(t('coefAnoTip'))+'"'
+      +   (ANOS_OK ? '' : ' title="'+escAttr(t('coefAnoSemBanco'))+'"') + '>'
+      +   [2026, 2027].map(a=>'<button type="button" class="coef-ano-btn'+(anoDe(p, i) === a ? ' on' : '')+'" data-index="'+i+'" data-ano="'+a+'"'
+              + (ANOS_OK ? '' : ' disabled') + ' aria-pressed="'+(anoDe(p, i) === a ? 'true' : 'false')+'">'
+              + escAttr(t('coefAnoBtn')(a)) + '</button>').join('')
+      + '</span></span>'
       + '<input type="text" class="coef-nome" maxlength="24" data-index="'+i+'"'
       +   ' value="'+escAttr((Array.isArray(p.nomes) && p.nomes[i]) || '')+'"'
       +   ' placeholder="'+escAttr(precoNome(i+1))+'"'
@@ -3220,17 +3270,22 @@ function renderCoefPanel(){
   // Markup em coluna: impostos (iguais para a versão inteira: digita-se no
   // primeiro preço e os demais repetem), comissão e margem de cada preço e,
   // embaixo, o total do markup e o fator sobre o custo.
-  const impostos = MODO_CBS
-    ? [['icms', t('coefIcms')], ['cbsibs', t('coefCbsIbs')]]
-    : [['icms', t('coefIcms')], ['pis', t('coefPis')]];
-  const taxa = taxaMarkup(p.icms, p.pis);
+  // Linhas de imposto conforme o ano de cada coluna: 2026 = ICMS e
+  // PIS/COFINS; 2027 = ICMS e CBS/IBS (o total; o IBS guardado fica como
+  // está). Cada imposto vale para a versão inteira: digita-se na primeira
+  // coluna que o usa e as demais repetem; onde não se aplica, traço.
+  const anosCol = p.margins.map((_,i)=>anoDe(p, i));
+  const impostos = [['icms', t('coefIcms'), null]];
+  if(anosCol.indexOf(2026) >= 0) impostos.push(['pis26', t('coefPis'), 2026]);
+  if(anosCol.indexOf(2027) >= 0) impostos.push(['cbsibs', t('coefCbsIbs'), 2027]);
   let linhas = '';
-  // CBS/IBS numa linha só: o total (o IBS guardado fica como está).
-  const valImp = f => f === 'cbsibs' ? (Number(p.cbs) || 0) + (Number(p.ibs) || 0) : p[f];
-  impostos.forEach(([f, rot], j)=>{
+  const valImp = f => f === 'cbsibs' ? cbsIbsDe(p) : f === 'pis26' ? pis2026De(p) : p[f];
+  impostos.forEach(([f, rot, ano], j)=>{
     linhas += '<tr class="coef-imposto'+(j === impostos.length-1 ? ' coef-sep' : '')+'"><th>'+rot+' <small>%</small></th>';
+    const primeira = ano === null ? 0 : anosCol.indexOf(ano);
     for(let i=0;i<n;i++){
-      linhas += (i === 0)
+      if(ano !== null && anosCol[i] !== ano){ linhas += '<td class="coef-rep coef-na'+oculta(i)+'">—</td>'; continue; }
+      linhas += (i === primeira)
         ? '<td class="coef-tax">'+coefInput(pctInput(valImp(f)), 'coef-in', 'data-field="'+f+'"')+'</td>'
         : '<td class="coef-rep'+oculta(i)+'">'+pctFmt(valImp(f))+'</td>';
     }
@@ -3242,7 +3297,7 @@ function renderCoefPanel(){
   let rowFator = '<tr><th>'+t('coefFator')+'</th>';
   let rowVarTabs = '<tr><th>'+t('coefVartabs')+'</th>';
   for(let i=0;i<n;i++){
-    const tot = taxa + (p.commissions[i]||0) + (p.margins[i]||0);
+    const tot = taxaDe(p, i) + (p.commissions[i]||0) + (p.margins[i]||0);
     rowComissao += '<td class="'+oculta(i).trim()+'">'+coefInput(pctInput(p.commissions[i]), 'coef-in', 'data-field="commissions" data-index="'+i+'"')+'</td>';
     rowMargem += '<td class="coef-yellow'+oculta(i)+'">'+coefInput(pctInput(p.margins[i]), 'coef-in', 'data-field="margins" data-index="'+i+'"')+'</td>';
     rowMarkup += '<td class="coef-readonly'+oculta(i)+'">'+pctFmt(tot)+'%</td>';
@@ -3279,6 +3334,13 @@ function renderCoefPanel(){
       coefEditar(q=>{ q.nomes[i] = v || null; return true; });
     });
     inp.addEventListener('keydown', e=>{ if(e.key === 'Enter') inp.blur(); });
+  });
+  table.querySelectorAll('.coef-ano-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(b.classList.contains('on')) return;
+      const i = parseInt(b.dataset.index, 10), a = Number(b.dataset.ano);
+      coefEditar(q=>{ q.anos = q.margins.map((_,j)=>anoDe(q, j)); q.anos[i] = a; return true; });
+    });
   });
   table.querySelectorAll('.coef-padrao').forEach(b=>{
     b.addEventListener('click', ()=>{
@@ -3345,9 +3407,12 @@ function onCoefChange(e){
   const p = COEF_PEND.params;
   if(field === 'icms' || field === 'pis'){
     p[field] = raw/100;
+  } else if(field === 'pis26'){
+    if(MODO_CBS) p.pis2026 = raw/100; else p.pis = raw/100;
   } else if(field === 'cbsibs'){
     p.cbs = Math.max(0, Math.round((raw/100 - (Number(p.ibs) || 0)) * 1e6) / 1e6);
-    p.pis = (p.cbs || 0) + (p.ibs || 0);
+    if(MODO_CBS) p.pis = (p.cbs || 0) + (p.ibs || 0);
+    else if(p.ibs === undefined || p.ibs === null) p.ibs = IBS_PADRAO;
   } else if(field === 'cbs' || field === 'ibs'){
     p[field] = raw/100;
     p.pis = (p.cbs || 0) + (p.ibs || 0);   // o markup usa CBS + IBS juntos
@@ -3388,7 +3453,8 @@ function coefToggleVisivel(i){
 function coefExcluirTabela(i){
   coefEditar(p=>{
     if(p.margins.length <= MIN_TABELAS){ showAdminMsg(t('coefMinTabs'), false); return false; }
-    ['margins','commissions','adjust','visivel','nomes'].forEach(f=>{ p[f].splice(i, 1); });
+    p.anos = p.margins.map((_,j)=>anoDe(p, j));
+    ['margins','commissions','adjust','visivel','nomes','anos'].forEach(f=>{ p[f].splice(i, 1); });
     if(Number.isInteger(p.padrao)){
       if(p.padrao === i) p.padrao = 0; else if(p.padrao > i) p.padrao -= 1;
     }
@@ -3403,8 +3469,10 @@ function coefAdicionarTabela(){
     p.margins.push(n ? p.margins[n-1] : 0.30);
     p.commissions.push(n ? p.commissions[n-1] : 0);
     p.adjust.push(0);
+    p.anos = p.margins.slice(0, n).map((_,j)=>anoDe(p, j));
     p.visivel.push(false);
     p.nomes.push(null);
+    p.anos.push(n ? p.anos[n-1] : ANO_PAGINA);
     return true;
   });
 }
@@ -3588,7 +3656,7 @@ function custoUsd(r){
 function margemUsd(r, block, sv){
   const c = custoUsd(r);
   if(c === null || sv.price === null || sv.price === undefined) return null;
-  return marginFromPrice(c, block.icms, block.pis, sv.price, sv.comm);
+  return marginFromPrice(c, taxaDe(block, block.margins.length - 1), sv.price, sv.comm);
 }
 
 function cogsCell(r){
@@ -3801,11 +3869,11 @@ function simValues(r, block){
     if(m === undefined || m === null){
       // herda de um preço digitado antes de trocar de modo, se houver
       m = (typedP !== undefined && typedP !== null)
-        ? marginFromPrice(r.cost, block.icms, block.pis, typedP, comm)
+        ? marginFromPrice(r.cost, taxaDe(block, last), typedP, comm)
         : block.margins[last];
     }
     margin = m;
-    const pr = priceFromMargin(r.cost, block.icms, block.pis, m, comm);
+    const pr = priceFromMargin(r.cost, taxaDe(block, last), m, comm);
     impossible = (pr === null);
     price = impossible ? null : pr;
   } else {
@@ -3813,12 +3881,12 @@ function simValues(r, block){
     let pv = typedP;
     if(pv === undefined || pv === null){
       pv = (typedM !== undefined && typedM !== null)
-        ? priceFromMargin(r.cost, block.icms, block.pis, typedM, comm)
+        ? priceFromMargin(r.cost, taxaDe(block, last), typedM, comm)
         : r.prices[last];
     }
     if(pv === null){ pv = r.prices[last]; }
     price = pv;
-    margin = marginFromPrice(r.cost, block.icms, block.pis, pv, comm);
+    margin = marginFromPrice(r.cost, taxaDe(block, last), pv, comm);
   }
   return {
     price: price, margin: margin, comm: comm, impossible: impossible,
