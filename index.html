@@ -819,6 +819,33 @@ td.sim-margin.negative{color:var(--neg);}
 .quote-count{font-size:11.5px; font-weight:700; color:var(--wine-ink);}
 /* Botão "marcar/limpar toda a coluna" no cabeçalho de cada tabela de preço.
    Fica acima do rótulo da coluna e some na impressão. */
+/* Tabela padrão: estrela no topo da coluna; a escolhida fica em destaque */
+/* Cada grupo recolhível tem um fundo próprio em todas as células (cabeçalho,
+   linhas e comissões): azul leve = Mín. · COGS; vinho leve = Simulação. */
+.price-table th.det-col, .price-table td.det-col,
+.price-table th.guia-col, .price-table td.guia-col,
+.price-table th.cost-col, .price-table td.cost-col{
+  background:color-mix(in srgb, var(--s3) 9%, var(--card)) !important;
+}
+.price-table th.guia-col, .price-table td.guia-col{
+  border-left:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
+  border-right:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
+}
+.price-table th.sim-col, .price-table td.sim-col{
+  background:color-mix(in srgb, var(--wine) 8%, var(--card)) !important;
+}
+.price-table td.sim-col.sim-dim{background:color-mix(in srgb, var(--wine) 5%, var(--card)) !important;}
+.tier-margem{font-size:.82em; font-weight:500; opacity:.6; text-transform:none; letter-spacing:0;}
+td.price .liq-sub{display:block; font-size:9.5px; font-weight:500; color:var(--s4); opacity:.85; margin-top:1px; white-space:nowrap;}
+button.padrao-btn{
+  display:block; margin:0 auto 4px; font:inherit; font-size:9px; font-weight:700;
+  letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; cursor:pointer;
+  padding:2px 7px; border-radius:999px; line-height:1.3;
+  border:1px dashed var(--line); background:transparent; color:var(--ink-3);
+}
+button.padrao-btn:hover{border-style:solid; border-color:var(--s2); color:var(--s2);}
+button.padrao-btn.on{border:1px solid var(--s2); background:var(--s2); color:#fff; cursor:default;}
+.price-table th.th-padrao{box-shadow:inset 0 3px 0 var(--s2);}
 .col-pick{
   display:block; margin:0 0 3px auto;
   font:inherit; font-size:8px; font-weight:700; letter-spacing:.06em;
@@ -2271,6 +2298,9 @@ let dbConnected = false;
 // O banco já tem a coluna "nomes" (migracao-nomes-precos.sql)? Sem ela, os
 // campos de nome ficam desligados e nada de nome é enviado ao salvar.
 let NOMES_OK = false;
+// Idem para a coluna "padrao" (migracao-tabela-padrao.sql). Sem ela, a
+// tabela padrão fica guardada só neste navegador.
+let PADRAO_OK = false;
 
 // O prefixo numérico do código define a família do produto (6=Nãotecidas,
 // 7=Tecidas, 8=Malhas). Produtos como "7FB40PAEA" já vieram cadastrados em
@@ -2323,6 +2353,9 @@ function aplicarParamsServidor(raw){
       // Nome de cada coluna de preço (vazio = "Preço", "Preço 2"...).
       if('nomes' in row) NOMES_OK = true;
       DATA.params[key].nomes = Array.isArray(row.nomes) ? row.nomes.map(x=>x ? String(x) : null) : null;
+      // Tabela padrão (só Gerencial): a coluna sobre a qual a taxa USD é simulada.
+      if('padrao' in row) PADRAO_OK = true;
+      DATA.params[key].padrao = (row.padrao === null || row.padrao === undefined) ? null : Number(row.padrao);
     }
   });
   // O olho de cada coluna da Gerencial sai da lista de tabelas do
@@ -2453,6 +2486,7 @@ async function saveCoefficientsToSupabase(versionKey){
              commissions: q.commissions, adjust: q.adjust || q.margins.map(()=>0),
              tabelas: roleOf(k) === 'repr' ? (q.tabelas || null) : null,
              updated_at: agora };
+    if(PADRAO_OK && roleOf(k) === 'ger') linha.padrao = padraoDe(k);
     if(NOMES_OK) linha.nomes = Array.isArray(q.nomes) && q.nomes.some(Boolean) ? q.nomes : null;
     // Modo CBS grava CBS e IBS; o PIS/COFINS da linha é mantido (o banco exige).
     if(MODO_CBS){
@@ -2592,7 +2626,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2642,7 +2676,7 @@ const I18N = {
     simModeTip:"Alternar entre digitar o preço (e ver a margem) ou digitar a margem (e ver o preço)",
     simImpossible:"markup impossível",
     simClearField:"Limpar este campo",
-    detGroupLabel:"Mín. · Líq. · COGS", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", detOpenTip:"Mostrar as colunas Preço mínimo, Preço líquido e COGS", detCloseTip:"Ocultar as colunas Preço mínimo, Preço líquido e COGS",
+    detGroupLabel:"Mín. · COGS", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", detOpenTip:"Mostrar as colunas Preço mínimo e COGS", detCloseTip:"Ocultar as colunas Preço mínimo e COGS",
     simGroupLabel:"Simulação", simGroupOpenTip:"Mostrar as colunas de simulação (preço, comissão e margem)",
     simGroupCloseTip:"Recolher as colunas de simulação", simClear:"Limpar simulação",
     priceCol:"Preço",
@@ -2664,6 +2698,7 @@ const I18N = {
     colPickAll:"Marcar todos os itens em tela nesta coluna",
     colPickNone:"Limpar todos os itens desta coluna",
     colPickAllShort:"todos", colPickNoneShort:"limpar",
+    padraoOn:"Padrão", padraoSet:"Tornar padrão", padraoTip:"Adotar esta coluna como tabela padrão (a taxa USD/BRL é simulada só nela)", padraoOnTip:"Tabela padrão: a taxa USD/BRL é simulada só nesta coluna", padraoErro:"Não foi possível gravar a tabela padrão.",
     selectedSuffix:"selecionados",
     theme:"Tema", sair:"Sair", sairTip:"Encerrar a sessão da Central de Acesso",
     custosBtn:"Custos", custosTip:"Abrir a tabela de custos completa em outra aba",
@@ -2726,7 +2761,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -2775,7 +2810,7 @@ const I18N = {
     simModeTip:"Switch between typing the price (and seeing the margin) or typing the margin (and seeing the price)",
     simImpossible:"impossible markup",
     simClearField:"Clear this field",
-    detGroupLabel:"Min. · Net · COGS", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
+    detGroupLabel:"Min. · COGS", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
     simGroupLabel:"Simulation", simGroupOpenTip:"Open the simulation columns",
     simGroupCloseTip:"Collapse the simulation columns", simClear:"Clear simulation",
     priceCol:"Price",
@@ -2797,6 +2832,7 @@ const I18N = {
     colPickAll:"Select every item on screen in this column",
     colPickNone:"Clear every item in this column",
     colPickAllShort:"all", colPickNoneShort:"clear",
+    padraoOn:"Default", padraoSet:"Make default", padraoTip:"Adopt this column as the default table (the USD/BRL rate is simulated only on it)", padraoOnTip:"Default table: the USD/BRL rate is simulated only on this column", padraoErro:"Could not save the default table.",
     selectedSuffix:"selected",
     theme:"Theme", sair:"Sign out", sairTip:"End the Central de Acesso session",
     custosBtn:"Costs", custosTip:"Open the full cost table in a new tab",
@@ -2871,10 +2907,11 @@ function taxaMarkup(icms, pis){
 }
 // Preço líquido: custo × markup só de margem e comissão, sem nenhum
 // imposto no denominador. Usa a margem e a comissão do "Preço" (1ª coluna).
-function precoLiquido(cost, block){
+function precoLiquido(cost, block, i){
   if(cost === null || cost === undefined || isNaN(cost) || !block) return null;
-  const m = Number(block.margins && block.margins[0]) || 0;
-  const c = Number(block.commissions && block.commissions[0]) || 0;
+  i = i || 0;
+  const m = Number(block.margins && block.margins[i]) || 0;
+  const c = Number(block.commissions && block.commissions[i]) || 0;
   const denom = 1 - (m + c);
   if(denom <= 0.0001) return null;
   return cost / denom;
@@ -2922,6 +2959,35 @@ function tabNome(block, i){
   const nm = block && Array.isArray(block.nomes) ? block.nomes[i] : null;
   return nm ? escAttr(nm) : precoNome(i + 1);
 }
+// Coluna padrão da versão (índice). Sem escolha, a 1ª.
+function padraoDe(key){
+  const q = DATA.params[key];
+  if(!q || !Array.isArray(q.margins)) return 0;
+  let i = q.padrao;
+  if(!PADRAO_OK){
+    try{ const v = localStorage.getItem('wgi_padrao' + SUFIXO + '_' + key); if(v !== null) i = Number(v); }catch(e){}
+  }
+  return (Number.isInteger(i) && i >= 0 && i < q.margins.length) ? i : 0;
+}
+async function setPadrao(i){
+  const key = state.coefVersion;
+  if(roleOf(key) !== 'ger') return;
+  [DATA.params[key], SAVED_PARAMS[key], PUBLICADO && PUBLICADO[key],
+   (COEF_PEND && COEF_PEND.key === key) ? COEF_PEND.params : null].forEach(q=>{ if(q) q.padrao = i; });
+  render();
+  if(!PADRAO_OK){
+    try{ localStorage.setItem('wgi_padrao' + SUFIXO + '_' + key, String(i)); }catch(e){}
+    return;
+  }
+  const alvos = [key + SUFIXO];
+  if(RASC.has(key)) alvos.push(key + SUFIXO_RASC);
+  const { error } = await supabase.from('wgi_price_coefficients')
+    .update({ padrao: i }).in('version_key', alvos);
+  if(error){
+    console.warn('Falha ao gravar a tabela padrão:', describeError(error), error);
+    showAdminMsg(t('padraoErro'), false);
+  }
+}
 function normalizaNomes(q){
   if(!q || !Array.isArray(q.margins)) return;
   const n = q.margins.length;
@@ -2931,12 +2997,14 @@ function normalizaNomes(q){
 }
 // Guia de desconto: Preço (1ª coluna) com o desconto máximo do Representante,
 // e a margem que sobra nesse preço (comissão do Preço mantida).
+// Base: a coluna da tabela padrão (sem escolha, a 1ª).
 function guiaDesconto(r, block){
-  const base = r.prices ? r.prices[0] : null;
+  const ip = (block && Number.isInteger(block.padrao)) ? block.padrao : 0;
+  const base = r.prices ? r.prices[ip] : null;
   if(base === null || base === undefined) return { price:null, margin:null };
   const price = base * (1 - DESCONTO_MAX_REPR);
   const margin = (r.cost === null || r.cost === undefined) ? null
-    : marginFromPrice(r.cost, block.icms, block.pis, price, block.commissions[0]);
+    : marginFromPrice(r.cost, block.icms, block.pis, price, block.commissions[ip]);
   return { price, margin };
 }
 function icmsOf(key){ return key.match(/\d+/)[0]; }
@@ -2985,6 +3053,8 @@ function currentBlock(){
     note: state.lang==='en' ? p.note_en : p.note,
     margins: p.margins, commissions: p.commissions,
     nomes: Array.isArray(p.nomes) ? p.nomes : null,
+    padrao: padraoDe(key),
+    podePadrao: MODO_GER && roleOf(key) === 'ger',
     // Número de cada coluna (o Representante pode ver, p.ex., Tabelas 1, 2 e 4)
     tabelas: (roleOf(key) === 'repr' && Array.isArray(p.tabelas) && p.tabelas.length === p.margins.length)
       ? p.tabelas : p.margins.map((_,i)=>i+1),
@@ -3283,6 +3353,9 @@ function coefExcluirTabela(i){
   coefEditar(p=>{
     if(p.margins.length <= MIN_TABELAS){ showAdminMsg(t('coefMinTabs'), false); return false; }
     ['margins','commissions','adjust','visivel','nomes'].forEach(f=>{ p[f].splice(i, 1); });
+    if(Number.isInteger(p.padrao)){
+      if(p.padrao === i) p.padrao = 0; else if(p.padrao > i) p.padrao -= 1;
+    }
     if(!p.visivel.some(Boolean)) p.visivel[0] = true;
     return true;
   });
@@ -3953,6 +4026,12 @@ function bindSelection(block, codigosEmTela){
   });
   // Abre/recolhe Preço mínimo, Preço líquido, COGS e Custo. Com as duas
   // tabelas lado a lado, o quadro CBS acompanha (e vice-versa).
+  document.querySelectorAll('button.padrao-btn').forEach(btn=>{
+    btn.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      if(!btn.classList.contains('on')) setPadrao(parseInt(btn.dataset.col, 10));
+    });
+  });
   document.querySelectorAll('button.grp-btn[data-grp="det"]').forEach(btn=>{
     btn.addEventListener('click', (ev)=>{
       ev.stopPropagation();
@@ -4123,13 +4202,13 @@ function focoFicha(row, block){
          +  (sub ? '<span class="ft-sub">'+sub+'</span>' : '')
          +  '</span><span class="ft-sep" aria-hidden="true"></span>'
          +  '<span class="ft-price">'+fmtBRL(row.prices[i])
-         +  tagUsd(row.prices[i], row)+'</span></div>';
+         +  (i === block.padrao ? tagUsd(row.prices[i], row) : '')+'</span></div>';
   });
   if(isGer && !block.isLegacy){
     const g = guiaDesconto(row, block);
     html += '<div class="foco-tier foco-guia" title="'+escAttr(t('guiaTip'))+'"><span class="ft-l">'
          +  '<span class="ft-name">'+escAttr(t('guiaCol'))+'</span>'
-         +  '<span class="ft-sub"><span class="ft-tag">'+escAttr(t('guiaSub')(fmtPct(DESCONTO_MAX_REPR)))+'</span>'
+         +  '<span class="ft-sub"><span class="ft-tag">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(fmtPct(DESCONTO_MAX_REPR)))+'</span>'
          +  (g.margin !== null ? '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(g.margin)+'</span>' : '')
          +  '</span></span><span class="ft-sep" aria-hidden="true"></span>'
          +  '<span class="ft-price">'+fmtBRL(g.price)+'</span></div>';
@@ -4424,7 +4503,8 @@ function render(){
   // Preço líquido: o "Preço" (1ª coluna) sem impostos, só custo + margem +
   // comissão. Atual: tira ICMS e PIS/COFINS. CBS 2027: tira só o ICMS
   // (CBS/IBS já ficam fora do preço). Só Gerencial, fora do orçamento/PDF.
-  const showLiq = detOpen && !block.isLegacy;
+  // A coluna Preço líquido saiu: o líquido aparece embaixo de cada preço.
+  const showLiq = false;
 
   // Tanto o orçamento quanto a "tabela em PDF" saem apenas com os itens
   // marcados: são dois documentos diferentes da MESMA seleção.
@@ -4519,13 +4599,20 @@ function render(){
         thead += '<th>'+t('priceCol')+'</th>';
       } else {
         shownTiers.forEach(i=>{
-          thead += '<th>'
+          thead += '<th'+(showMarginPct && block.podePadrao && i === block.padrao ? ' class="th-padrao"' : '')+'>'
+                +  ((showMarginPct && block.podePadrao)
+                     ? '<button type="button" class="padrao-btn no-print'+(i === block.padrao ? ' on' : '')+'" data-col="'+i+'"'
+                       + ' aria-pressed="'+(i === block.padrao ? 'true' : 'false')+'"'
+                       + ' title="'+escAttr(t(i === block.padrao ? 'padraoOnTip' : 'padraoTip'))+'">'
+                       + (i === block.padrao ? '★ ' + escAttr(t('padraoOn')) : '☆ ' + escAttr(t('padraoSet'))) + '</button>'
+                     : '')
                 +  colPickBtn(i, codigosEmTela, block)
                 +  tierLabels[i]
                 +  ((showMarginPct && block.visivel && block.visivel[i] === false)
                      ? '<svg class="ico tier-oculta no-print" aria-label="'+escAttr(t('tierOcultaTip'))+'"><title>'
                        + escAttr(t('tierOcultaTip')) + '</title><use href="#i-eye-off"></use></svg>' : '')
-                +  (showMarginPct ? '<span class="tier-pct">'+fmtPct(block.margins[i])+'</span>' : '')
+                +  (showMarginPct ? '<span class="tier-pct">'+fmtPct(block.margins[i])
+                     + ' <small class="tier-margem">'+escAttr(t('tierMargem'))+'</small></span>' : '')
                 +  '</th>';
         });
         if(detAvail){
@@ -4536,7 +4623,7 @@ function render(){
         if(showGuia){
           thead += '<th class="guia-col grp-det-col no-print" title="'+escAttr(t('guiaTip'))+'">'
                 +  escAttr(t('guiaCol'))
-                +  '<span class="tier-pct">'+escAttr(t('guiaSub')(guiaPct))+'</span></th>';
+                +  '<span class="tier-pct">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(guiaPct))+'</span></th>';
         }
         if(showLiq){
           thead += '<th class="liq-col grp-det-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
@@ -4621,7 +4708,13 @@ function render(){
                 +  ' data-code="'+escAttr(r.code)+'" data-col="'+i+'"'
                 +  ' data-comm="'+escAttr(cTxt)+'"'
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
-                +  tagUsd(r.prices[i], r)+'</td>';
+                // Taxa USD simulada só na coluna da tabela padrão.
+                +  (i === block.padrao ? tagUsd(r.prices[i], r) : '')
+                // Preço líquido (sem impostos) desta coluna, discreto embaixo.
+                +  ((showMarginPct && !block.isLegacy && precoLiquido(r.cost, block, i) !== null)
+                     ? '<span class="liq-sub no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
+                       + escAttr(t('liqAbrev')) + ' ' + fmtBRL(precoLiquido(r.cost, block, i)) + '</span>'
+                     : '')+'</td>';
           });
           if(detAvail) tds += '<td class="det-col no-print"></td>';
           if(showGuia){
