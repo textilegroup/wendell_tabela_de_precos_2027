@@ -20,7 +20,7 @@ begin
   -- Imposto de cada coluna pelo ano escolhido (anos[i]); sem escolha, 2026.
   v_icms := v_c.icms::double precision;
   v_pis  := coalesce(v_c.pis, 0.0925)::double precision;
-  v_ct   := coalesce(v_c.cbs, 0.112)::double precision + coalesce(v_c.ibs, 0.001)::double precision;
+  v_ct   := coalesce(v_c.cbs, 0.104)::double precision + coalesce(v_c.ibs, 0.001)::double precision;
   v_t26  := v_icms + v_pis * (1 - v_icms);
   v_t27  := v_icms * (1 + v_ct) / (1 + v_icms * v_ct);
   select jsonb_build_object(
@@ -84,7 +84,7 @@ begin
   -- Imposto de cada coluna pelo ano escolhido (anos[i]); sem escolha, 2027.
   v_icms := v_c.icms::double precision;
   v_pis  := coalesce(v_c.pis, 0.0925)::double precision;
-  v_ct   := coalesce(v_c.cbs, 0.112)::double precision + coalesce(v_c.ibs, 0.001)::double precision;
+  v_ct   := coalesce(v_c.cbs, 0.104)::double precision + coalesce(v_c.ibs, 0.001)::double precision;
   v_t26  := v_icms + v_pis * (1 - v_icms);
   v_t27  := v_icms * (1 + v_ct) / (1 + v_icms * v_ct);
   select jsonb_build_object(
