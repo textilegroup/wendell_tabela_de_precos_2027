@@ -492,6 +492,16 @@ body.so-cbs .field:has(#audienceSeg), body.so-cbs #viewModeField{display:none !i
   font-weight:700; letter-spacing:.08em; text-transform:uppercase; vertical-align:2px;
   background:color-mix(in srgb, var(--s3) 12%, transparent); color:var(--s3);}
 body.comparando .cmp-tag, html.modo-cbs .cmp-tag{display:inline-block;}
+/* Chave Impostos 2026 / 2027: o ano escolhido fica cheio */
+#coefPanel .panel-title-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+#coefPanel #txt-cmpTagCoef{display:none !important;}
+.coef-ano{display:inline-flex; padding:3px; gap:3px; border-radius:10px;
+  border:1.5px solid var(--s2); background:var(--card);}
+.coef-ano button{font:inherit; font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase;
+  padding:6px 14px; border:0; border-radius:7px; cursor:pointer; background:transparent; color:var(--ink-3);}
+.coef-ano button:hover:not(.on){color:var(--s2); background:color-mix(in srgb, var(--s2) 10%, transparent);}
+.coef-ano button.on{background:var(--s2); color:#fff; cursor:default;
+  box-shadow:0 1px 4px color-mix(in srgb, var(--s2) 40%, transparent);}
 html.modo-cbs .cmp-tag{background:color-mix(in srgb, var(--s4) 14%, transparent); color:var(--s4);}
 /* Dentro da comparação a tabela CBS não repete o cabeçalho nem o rodapé da
    página, nem tem modo foco ou a própria chave de comparação. */
@@ -836,15 +846,21 @@ td.sim-margin.negative{color:var(--neg);}
 }
 .price-table td.sim-col.sim-dim{background:color-mix(in srgb, var(--wine) 5%, var(--card)) !important;}
 .tier-margem{font-size:.82em; font-weight:500; opacity:.6; text-transform:none; letter-spacing:0;}
-td.price .liq-sub{display:block; font-size:9.5px; font-weight:500; color:var(--s4); opacity:.85; margin-top:1px; white-space:nowrap;}
-button.padrao-btn{
-  display:block; margin:0 auto 4px; font:inherit; font-size:9px; font-weight:700;
+td.price .liq-sub{display:block; font-size:9.5px; font-weight:600; color:var(--ink-2); margin-top:1px; white-space:nowrap;}
+.padrao-btn{
+  display:table; margin:0 auto 4px; font:inherit; font-size:9px; font-weight:700;
   letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; cursor:pointer;
   padding:2px 7px; border-radius:999px; line-height:1.3;
   border:1px dashed var(--line); background:transparent; color:var(--ink-3);
 }
 button.padrao-btn:hover{border-style:solid; border-color:var(--s2); color:var(--s2);}
-button.padrao-btn.on{border:1px solid var(--s2); background:var(--s2); color:#fff; cursor:default;}
+.padrao-vazio{display:block; height:19px; margin-bottom:4px;}
+.coef-th-btn.coef-padrao{color:var(--ink-3); font-size:13px; line-height:1;}
+.coef-th-btn.coef-padrao:hover{color:var(--s2);}
+.coef-th-btn.coef-padrao.on{color:var(--s2); cursor:default;}
+.coef-padrao-tag{display:block; margin-top:2px; font-size:8.5px; font-weight:800;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--s2);}
+.padrao-btn.on{border:1px solid var(--s2); background:var(--s2); color:#fff; cursor:default;}
 .price-table th.th-padrao{box-shadow:inset 0 3px 0 var(--s2);}
 .col-pick{
   display:block; margin:0 0 3px auto;
@@ -2046,7 +2062,12 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
   </section>
 
   <section class="panel admin-panel no-print" id="coefPanel" style="display:none;">
-    <div class="panel-title-row"><h3 class="panel-title"><span id="txt-coefTitle">Coeficientes de Venda por ICMS</span><span class="cmp-tag" id="txt-cmpTagCoef">PIS/COFINS</span></h3></div>
+    <div class="panel-title-row"><h3 class="panel-title"><span id="txt-coefTitle">Coeficientes de Venda por ICMS</span><span class="cmp-tag" id="txt-cmpTagCoef">PIS/COFINS</span></h3>
+      <!-- Chave do painel: Impostos 2026 (PIS/COFINS) ou 2027 (CBS/IBS) -->
+      <div class="coef-ano no-print" id="coefAnoSeg" role="group" aria-label="Impostos">
+        <button type="button" data-ano="2026">Impostos 2026</button>
+        <button type="button" data-ano="2027">Impostos 2027</button>
+      </div></div>
     <p class="admin-hint" id="txt-coefHint">Ajuste margem, comissão, ICMS e PIS/COFINS de cada versão. Os preços de todas as tabelas são recalculados automaticamente.</p>
     <div class="coef-tabs" id="coefTabs"></div>
     <div class="coef-wrap">
@@ -2730,7 +2751,7 @@ const I18N = {
     coefMinVis:"O Representante precisa ver pelo menos 1 preço.",
     tierOcultaTip:"Só no Gerencial — o Representante não vê este preço",
     coefAjuste:"Ajuste", coefMargem:"Margem", coefComissao:"Comissão", coefVartabs:"Var. entre preços",
-    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
+    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS", coefCbsIbs:"CBS/IBS", coefAnoPendente:"Há uma edição não atribuída neste painel. Trocar de ano sem salvar?",
     cbsCol:"CBS + IBS", cbsTip:"CBS e IBS (reforma tributária 2027) não estão no preço: são cobrados à parte, sobre (preço − ICMS), como o IPI.",
     cmpLabel:"Tributação", cmpPis:"IMPOSTOS 2026", cmpCbs:"IMPOSTOS 2027", cmpAmbas:"Ambas",
     cmpTagAtual:"ICMS - PIS/COFINS 2026", cmpTagCbs:"ICMS - CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)", cmpFalhaTitulo:"Não foi possível abrir a tabela CBS/IBS aqui.", cmpFalhaTexto:"A tabela da tributação 2027 não carregou dentro da comparação. Abra numa aba própria ou recarregue a página.", cmpFalhaAbrir:"Abrir tabela CBS/IBS", cmpFalhaRecarregar:"Recarregar",
@@ -2864,7 +2885,7 @@ const I18N = {
     tierOcultaTip:"Management only — sales reps don't see this price",
     coefHint:"Adjust margin, commission, ICMS and PIS/COFINS for each ICMS rate. The markup is the same in both views. Use each price's eye to decide whether sales reps see it, ✕ to delete it and \"Add price\" to create one (1 to 5 prices). Sales reps see theirs numbered in sequence. Every price is recalculated automatically.",
     coefAjuste:"Adjustment", coefMargem:"Margin", coefComissao:"Commission", coefVartabs:"Var. between prices",
-    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
+    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS", coefCbsIbs:"CBS/IBS", coefAnoPendente:"There is an unapplied edit in this panel. Switch year without saving?",
     cbsCol:"CBS + IBS", cbsTip:"CBS and IBS (2027 tax reform) are not in the price: they are charged separately, on (price − ICMS), like IPI.",
     cmpLabel:"Taxes", cmpPis:"TAXES 2026", cmpCbs:"TAXES 2027", cmpAmbas:"Both",
     cmpTagAtual:"ICMS - PIS/COFINS 2026", cmpTagCbs:"ICMS - CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)", cmpFalhaTitulo:"Could not open the CBS/IBS table here.", cmpFalhaTexto:"The 2027 tax table did not load inside the comparison. Open it in its own tab or reload the page.", cmpFalhaAbrir:"Open CBS/IBS table", cmpFalhaRecarregar:"Reload",
@@ -3187,7 +3208,12 @@ function renderCoefPanel(){
       +   '<svg class="ico" aria-hidden="true"><use href="#'+(vis[i]?'i-eye':'i-eye-off')+'"></use></svg></button>'
       + '<button type="button" class="coef-th-btn coef-del" data-index="'+i+'"'
       +   (n <= MIN_TABELAS ? ' disabled' : '') + ' title="'+escAttr(t('coefDelTip'))+'">✕</button>'
-      + '</span><span class="coef-col-tag'+(vis[i]?' on':'')+'">'+(vis[i]?t('coefVisTag'):t('coefOcuTag'))+'</span></th>';
+      + '<button type="button" class="coef-th-btn coef-padrao'+(i === padraoDe(key) ? ' on' : '')+'" data-index="'+i+'"'
+      +   ' aria-pressed="'+(i === padraoDe(key) ? 'true' : 'false')+'"'
+      +   ' title="'+escAttr(t(i === padraoDe(key) ? 'padraoOnTip' : 'padraoTip'))+'">'+(i === padraoDe(key) ? '★' : '☆')+'</button>'
+      + '</span><span class="coef-col-tag'+(vis[i]?' on':'')+'">'+(vis[i]?t('coefVisTag'):t('coefOcuTag'))+'</span>'
+      + (i === padraoDe(key) ? '<span class="coef-padrao-tag">★ '+escAttr(t('padraoOn'))+'</span>' : '')
+      + '</th>';
   }
   thead += '</tr></thead>';
 
@@ -3195,16 +3221,18 @@ function renderCoefPanel(){
   // primeiro preço e os demais repetem), comissão e margem de cada preço e,
   // embaixo, o total do markup e o fator sobre o custo.
   const impostos = MODO_CBS
-    ? [['icms', t('coefIcms')], ['cbs', t('coefCbs')], ['ibs', t('coefIbs')]]
+    ? [['icms', t('coefIcms')], ['cbsibs', t('coefCbsIbs')]]
     : [['icms', t('coefIcms')], ['pis', t('coefPis')]];
   const taxa = taxaMarkup(p.icms, p.pis);
   let linhas = '';
+  // CBS/IBS numa linha só: o total (o IBS guardado fica como está).
+  const valImp = f => f === 'cbsibs' ? (Number(p.cbs) || 0) + (Number(p.ibs) || 0) : p[f];
   impostos.forEach(([f, rot], j)=>{
     linhas += '<tr class="coef-imposto'+(j === impostos.length-1 ? ' coef-sep' : '')+'"><th>'+rot+' <small>%</small></th>';
     for(let i=0;i<n;i++){
       linhas += (i === 0)
-        ? '<td class="coef-tax">'+coefInput(pctInput(p[f]), 'coef-in', 'data-field="'+f+'"')+'</td>'
-        : '<td class="coef-rep'+oculta(i)+'">'+pctFmt(p[f])+'</td>';
+        ? '<td class="coef-tax">'+coefInput(pctInput(valImp(f)), 'coef-in', 'data-field="'+f+'"')+'</td>'
+        : '<td class="coef-rep'+oculta(i)+'">'+pctFmt(valImp(f))+'</td>';
     }
     linhas += '</tr>';
   });
@@ -3225,7 +3253,7 @@ function renderCoefPanel(){
 
   // "Var. entre preços" só faz sentido com mais de um preço cadastrado.
   table.innerHTML = cols + thead + '<tbody>' + linhas + rowComissao + rowMargem
-                  + rowMarkup + rowFator + (n > 1 ? rowVarTabs : '') + '</tbody>';
+                  + rowMarkup + rowFator + '</tbody>';   // "Var. entre preços" saiu
 
   // ICMS e PIS/COFINS são os mesmos para toda a versão: ficam numa faixa
   // acima da tabela, e não em uma coluna lateral (economiza largura).
@@ -3251,6 +3279,11 @@ function renderCoefPanel(){
       coefEditar(q=>{ q.nomes[i] = v || null; return true; });
     });
     inp.addEventListener('keydown', e=>{ if(e.key === 'Enter') inp.blur(); });
+  });
+  table.querySelectorAll('.coef-padrao').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(!b.classList.contains('on')) setPadrao(parseInt(b.dataset.index, 10));
+    });
   });
   table.querySelectorAll('.coef-eye').forEach(b=>{
     b.addEventListener('click', ()=> coefToggleVisivel(parseInt(b.dataset.index,10)));
@@ -3312,6 +3345,9 @@ function onCoefChange(e){
   const p = COEF_PEND.params;
   if(field === 'icms' || field === 'pis'){
     p[field] = raw/100;
+  } else if(field === 'cbsibs'){
+    p.cbs = Math.max(0, Math.round((raw/100 - (Number(p.ibs) || 0)) * 1e6) / 1e6);
+    p.pis = (p.cbs || 0) + (p.ibs || 0);
   } else if(field === 'cbs' || field === 'ibs'){
     p[field] = raw/100;
     p.pis = (p.cbs || 0) + (p.ibs || 0);   // o markup usa CBS + IBS juntos
@@ -3390,6 +3426,23 @@ if(window.self !== window.top){
   const acoes = document.querySelector('#coefPanel .admin-actions');
   if(bar && acoes) acoes.parentNode.insertBefore(bar, acoes);
 }
+// Chave Impostos 2026 / 2027 do painel de coeficientes. A página normal é a
+// de 2026 (PIS/COFINS); a de 2027 (CBS/IBS) é o quadro ?cbs=1. Trocar a chave
+// mostra a outra, como a chave "Tributação" do topo.
+document.querySelectorAll('#coefAnoSeg button').forEach(b=>{
+  const meu = MODO_CBS ? '2027' : '2026';
+  b.classList.toggle('on', b.dataset.ano === meu);
+  b.setAttribute('aria-pressed', b.dataset.ano === meu ? 'true' : 'false');
+  b.onclick = ()=>{
+    if(b.dataset.ano === meu) return;
+    if(coefPendente() && !window.confirm(t('coefAnoPendente'))) return;
+    if(!MODO_CBS){ setComparar('cbs'); return; }
+    try{
+      if(window.parent !== window && window.parent.setComparar){ window.parent.setComparar('pis'); return; }
+    }catch(e){}
+    location.href = location.pathname;
+  };
+});
 // Descartar o que foi digitado e ainda não atribuído.
 document.getElementById('coefBarCancel').onclick = ()=>{
   COEF_PEND = null;
@@ -4026,12 +4079,6 @@ function bindSelection(block, codigosEmTela){
   });
   // Abre/recolhe Preço mínimo, Preço líquido, COGS e Custo. Com as duas
   // tabelas lado a lado, o quadro CBS acompanha (e vice-versa).
-  document.querySelectorAll('button.padrao-btn').forEach(btn=>{
-    btn.addEventListener('click', (ev)=>{
-      ev.stopPropagation();
-      if(!btn.classList.contains('on')) setPadrao(parseInt(btn.dataset.col, 10));
-    });
-  });
   document.querySelectorAll('button.grp-btn[data-grp="det"]').forEach(btn=>{
     btn.addEventListener('click', (ev)=>{
       ev.stopPropagation();
@@ -4601,10 +4648,10 @@ function render(){
         shownTiers.forEach(i=>{
           thead += '<th'+(showMarginPct && block.podePadrao && i === block.padrao ? ' class="th-padrao"' : '')+'>'
                 +  ((showMarginPct && block.podePadrao)
-                     ? '<button type="button" class="padrao-btn no-print'+(i === block.padrao ? ' on' : '')+'" data-col="'+i+'"'
-                       + ' aria-pressed="'+(i === block.padrao ? 'true' : 'false')+'"'
-                       + ' title="'+escAttr(t(i === block.padrao ? 'padraoOnTip' : 'padraoTip'))+'">'
-                       + (i === block.padrao ? '★ ' + escAttr(t('padraoOn')) : '☆ ' + escAttr(t('padraoSet'))) + '</button>'
+                     // A escolha é feita no painel de coeficientes; aqui só o selo.
+                     ? (i === block.padrao
+                        ? '<span class="padrao-btn on no-print" title="'+escAttr(t('padraoOnTip'))+'">★ '+escAttr(t('padraoOn'))+'</span>'
+                        : '<span class="padrao-vazio no-print"></span>')
                      : '')
                 +  colPickBtn(i, codigosEmTela, block)
                 +  tierLabels[i]
@@ -5076,6 +5123,7 @@ function setComparar(modo){
   scheduleFitTablesToScreen();
   agendaAlinhar();
 }
+window.setComparar = setComparar;   // a chave do painel no quadro CBS usa
 window.addEventListener('resize', agendaAlinhar);
 window.agendaAlinhar = agendaAlinhar;   // o quadro CBS avisa quando redesenha
 document.querySelectorAll('#cmpSeg button').forEach(btn=>{
