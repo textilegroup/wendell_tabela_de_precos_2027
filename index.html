@@ -836,7 +836,7 @@ td.sim-margin.negative{color:var(--neg);}
 }
 .price-table td.sim-col.sim-dim{background:color-mix(in srgb, var(--wine) 5%, var(--card)) !important;}
 .tier-margem{font-size:.82em; font-weight:500; opacity:.6; text-transform:none; letter-spacing:0;}
-td.price .liq-sub{display:block; font-size:9.5px; font-weight:500; color:var(--s4); opacity:.85; margin-top:1px; white-space:nowrap;}
+td.price .liq-sub{display:block; font-size:9.5px; font-weight:600; color:var(--ink-2); margin-top:1px; white-space:nowrap;}
 .padrao-btn{
   display:table; margin:0 auto 4px; font:inherit; font-size:9px; font-weight:700;
   letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; cursor:pointer;
@@ -2736,7 +2736,7 @@ const I18N = {
     coefMinVis:"O Representante precisa ver pelo menos 1 preço.",
     tierOcultaTip:"Só no Gerencial — o Representante não vê este preço",
     coefAjuste:"Ajuste", coefMargem:"Margem", coefComissao:"Comissão", coefVartabs:"Var. entre preços",
-    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
+    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS", coefCbsIbs:"CBS/IBS",
     cbsCol:"CBS + IBS", cbsTip:"CBS e IBS (reforma tributária 2027) não estão no preço: são cobrados à parte, sobre (preço − ICMS), como o IPI.",
     cmpLabel:"Tributação", cmpPis:"IMPOSTOS 2026", cmpCbs:"IMPOSTOS 2027", cmpAmbas:"Ambas",
     cmpTagAtual:"ICMS - PIS/COFINS 2026", cmpTagCbs:"ICMS - CBS/IBS 2027", cmpFrameTitle:"Tabela com a tributação 2027 (CBS/IBS)", cmpFalhaTitulo:"Não foi possível abrir a tabela CBS/IBS aqui.", cmpFalhaTexto:"A tabela da tributação 2027 não carregou dentro da comparação. Abra numa aba própria ou recarregue a página.", cmpFalhaAbrir:"Abrir tabela CBS/IBS", cmpFalhaRecarregar:"Recarregar",
@@ -2870,7 +2870,7 @@ const I18N = {
     tierOcultaTip:"Management only — sales reps don't see this price",
     coefHint:"Adjust margin, commission, ICMS and PIS/COFINS for each ICMS rate. The markup is the same in both views. Use each price's eye to decide whether sales reps see it, ✕ to delete it and \"Add price\" to create one (1 to 5 prices). Sales reps see theirs numbered in sequence. Every price is recalculated automatically.",
     coefAjuste:"Adjustment", coefMargem:"Margin", coefComissao:"Commission", coefVartabs:"Var. between prices",
-    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS",
+    coefIcms:"ICMS", coefPis:"PIS/COFINS", coefCbs:"CBS", coefIbs:"IBS", coefCbsIbs:"CBS/IBS",
     cbsCol:"CBS + IBS", cbsTip:"CBS and IBS (2027 tax reform) are not in the price: they are charged separately, on (price − ICMS), like IPI.",
     cmpLabel:"Taxes", cmpPis:"TAXES 2026", cmpCbs:"TAXES 2027", cmpAmbas:"Both",
     cmpTagAtual:"ICMS - PIS/COFINS 2026", cmpTagCbs:"ICMS - CBS/IBS 2027", cmpFrameTitle:"Price list with 2027 taxes (CBS/IBS)", cmpFalhaTitulo:"Could not open the CBS/IBS table here.", cmpFalhaTexto:"The 2027 tax table did not load inside the comparison. Open it in its own tab or reload the page.", cmpFalhaAbrir:"Open CBS/IBS table", cmpFalhaRecarregar:"Reload",
@@ -3206,16 +3206,18 @@ function renderCoefPanel(){
   // primeiro preço e os demais repetem), comissão e margem de cada preço e,
   // embaixo, o total do markup e o fator sobre o custo.
   const impostos = MODO_CBS
-    ? [['icms', t('coefIcms')], ['cbs', t('coefCbs')], ['ibs', t('coefIbs')]]
+    ? [['icms', t('coefIcms')], ['cbsibs', t('coefCbsIbs')]]
     : [['icms', t('coefIcms')], ['pis', t('coefPis')]];
   const taxa = taxaMarkup(p.icms, p.pis);
   let linhas = '';
+  // CBS/IBS numa linha só: o total (o IBS guardado fica como está).
+  const valImp = f => f === 'cbsibs' ? (Number(p.cbs) || 0) + (Number(p.ibs) || 0) : p[f];
   impostos.forEach(([f, rot], j)=>{
     linhas += '<tr class="coef-imposto'+(j === impostos.length-1 ? ' coef-sep' : '')+'"><th>'+rot+' <small>%</small></th>';
     for(let i=0;i<n;i++){
       linhas += (i === 0)
-        ? '<td class="coef-tax">'+coefInput(pctInput(p[f]), 'coef-in', 'data-field="'+f+'"')+'</td>'
-        : '<td class="coef-rep'+oculta(i)+'">'+pctFmt(p[f])+'</td>';
+        ? '<td class="coef-tax">'+coefInput(pctInput(valImp(f)), 'coef-in', 'data-field="'+f+'"')+'</td>'
+        : '<td class="coef-rep'+oculta(i)+'">'+pctFmt(valImp(f))+'</td>';
     }
     linhas += '</tr>';
   });
@@ -3236,7 +3238,7 @@ function renderCoefPanel(){
 
   // "Var. entre preços" só faz sentido com mais de um preço cadastrado.
   table.innerHTML = cols + thead + '<tbody>' + linhas + rowComissao + rowMargem
-                  + rowMarkup + rowFator + (n > 1 ? rowVarTabs : '') + '</tbody>';
+                  + rowMarkup + rowFator + '</tbody>';   // "Var. entre preços" saiu
 
   // ICMS e PIS/COFINS são os mesmos para toda a versão: ficam numa faixa
   // acima da tabela, e não em uma coluna lateral (economiza largura).
@@ -3328,6 +3330,9 @@ function onCoefChange(e){
   const p = COEF_PEND.params;
   if(field === 'icms' || field === 'pis'){
     p[field] = raw/100;
+  } else if(field === 'cbsibs'){
+    p.cbs = Math.max(0, Math.round((raw/100 - (Number(p.ibs) || 0)) * 1e6) / 1e6);
+    p.pis = (p.cbs || 0) + (p.ibs || 0);
   } else if(field === 'cbs' || field === 'ibs'){
     p[field] = raw/100;
     p.pis = (p.cbs || 0) + (p.ibs || 0);   // o markup usa CBS + IBS juntos
