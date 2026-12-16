@@ -837,14 +837,20 @@ td.sim-margin.negative{color:var(--neg);}
 .price-table td.sim-col.sim-dim{background:color-mix(in srgb, var(--wine) 5%, var(--card)) !important;}
 .tier-margem{font-size:.82em; font-weight:500; opacity:.6; text-transform:none; letter-spacing:0;}
 td.price .liq-sub{display:block; font-size:9.5px; font-weight:500; color:var(--s4); opacity:.85; margin-top:1px; white-space:nowrap;}
-button.padrao-btn{
-  display:block; margin:0 auto 4px; font:inherit; font-size:9px; font-weight:700;
+.padrao-btn{
+  display:table; margin:0 auto 4px; font:inherit; font-size:9px; font-weight:700;
   letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; cursor:pointer;
   padding:2px 7px; border-radius:999px; line-height:1.3;
   border:1px dashed var(--line); background:transparent; color:var(--ink-3);
 }
 button.padrao-btn:hover{border-style:solid; border-color:var(--s2); color:var(--s2);}
-button.padrao-btn.on{border:1px solid var(--s2); background:var(--s2); color:#fff; cursor:default;}
+.padrao-vazio{display:block; height:19px; margin-bottom:4px;}
+.coef-th-btn.coef-padrao{color:var(--ink-3); font-size:13px; line-height:1;}
+.coef-th-btn.coef-padrao:hover{color:var(--s2);}
+.coef-th-btn.coef-padrao.on{color:var(--s2); cursor:default;}
+.coef-padrao-tag{display:block; margin-top:2px; font-size:8.5px; font-weight:800;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--s2);}
+.padrao-btn.on{border:1px solid var(--s2); background:var(--s2); color:#fff; cursor:default;}
 .price-table th.th-padrao{box-shadow:inset 0 3px 0 var(--s2);}
 .col-pick{
   display:block; margin:0 0 3px auto;
@@ -3187,7 +3193,12 @@ function renderCoefPanel(){
       +   '<svg class="ico" aria-hidden="true"><use href="#'+(vis[i]?'i-eye':'i-eye-off')+'"></use></svg></button>'
       + '<button type="button" class="coef-th-btn coef-del" data-index="'+i+'"'
       +   (n <= MIN_TABELAS ? ' disabled' : '') + ' title="'+escAttr(t('coefDelTip'))+'">✕</button>'
-      + '</span><span class="coef-col-tag'+(vis[i]?' on':'')+'">'+(vis[i]?t('coefVisTag'):t('coefOcuTag'))+'</span></th>';
+      + '<button type="button" class="coef-th-btn coef-padrao'+(i === padraoDe(key) ? ' on' : '')+'" data-index="'+i+'"'
+      +   ' aria-pressed="'+(i === padraoDe(key) ? 'true' : 'false')+'"'
+      +   ' title="'+escAttr(t(i === padraoDe(key) ? 'padraoOnTip' : 'padraoTip'))+'">'+(i === padraoDe(key) ? '★' : '☆')+'</button>'
+      + '</span><span class="coef-col-tag'+(vis[i]?' on':'')+'">'+(vis[i]?t('coefVisTag'):t('coefOcuTag'))+'</span>'
+      + (i === padraoDe(key) ? '<span class="coef-padrao-tag">★ '+escAttr(t('padraoOn'))+'</span>' : '')
+      + '</th>';
   }
   thead += '</tr></thead>';
 
@@ -3251,6 +3262,11 @@ function renderCoefPanel(){
       coefEditar(q=>{ q.nomes[i] = v || null; return true; });
     });
     inp.addEventListener('keydown', e=>{ if(e.key === 'Enter') inp.blur(); });
+  });
+  table.querySelectorAll('.coef-padrao').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(!b.classList.contains('on')) setPadrao(parseInt(b.dataset.index, 10));
+    });
   });
   table.querySelectorAll('.coef-eye').forEach(b=>{
     b.addEventListener('click', ()=> coefToggleVisivel(parseInt(b.dataset.index,10)));
@@ -4026,12 +4042,6 @@ function bindSelection(block, codigosEmTela){
   });
   // Abre/recolhe Preço mínimo, Preço líquido, COGS e Custo. Com as duas
   // tabelas lado a lado, o quadro CBS acompanha (e vice-versa).
-  document.querySelectorAll('button.padrao-btn').forEach(btn=>{
-    btn.addEventListener('click', (ev)=>{
-      ev.stopPropagation();
-      if(!btn.classList.contains('on')) setPadrao(parseInt(btn.dataset.col, 10));
-    });
-  });
   document.querySelectorAll('button.grp-btn[data-grp="det"]').forEach(btn=>{
     btn.addEventListener('click', (ev)=>{
       ev.stopPropagation();
@@ -4601,10 +4611,10 @@ function render(){
         shownTiers.forEach(i=>{
           thead += '<th'+(showMarginPct && block.podePadrao && i === block.padrao ? ' class="th-padrao"' : '')+'>'
                 +  ((showMarginPct && block.podePadrao)
-                     ? '<button type="button" class="padrao-btn no-print'+(i === block.padrao ? ' on' : '')+'" data-col="'+i+'"'
-                       + ' aria-pressed="'+(i === block.padrao ? 'true' : 'false')+'"'
-                       + ' title="'+escAttr(t(i === block.padrao ? 'padraoOnTip' : 'padraoTip'))+'">'
-                       + (i === block.padrao ? '★ ' + escAttr(t('padraoOn')) : '☆ ' + escAttr(t('padraoSet'))) + '</button>'
+                     // A escolha é feita no painel de coeficientes; aqui só o selo.
+                     ? (i === block.padrao
+                        ? '<span class="padrao-btn on no-print" title="'+escAttr(t('padraoOnTip'))+'">★ '+escAttr(t('padraoOn'))+'</span>'
+                        : '<span class="padrao-vazio no-print"></span>')
                      : '')
                 +  colPickBtn(i, codigosEmTela, block)
                 +  tierLabels[i]
