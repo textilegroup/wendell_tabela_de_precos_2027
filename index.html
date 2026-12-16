@@ -820,6 +820,21 @@ td.sim-margin.negative{color:var(--neg);}
 /* Botão "marcar/limpar toda a coluna" no cabeçalho de cada tabela de preço.
    Fica acima do rótulo da coluna e some na impressão. */
 /* Tabela padrão: estrela no topo da coluna; a escolhida fica em destaque */
+/* Cada grupo recolhível tem um fundo próprio em todas as células (cabeçalho,
+   linhas e comissões): azul leve = Mín. · COGS; vinho leve = Simulação. */
+.price-table th.det-col, .price-table td.det-col,
+.price-table th.guia-col, .price-table td.guia-col,
+.price-table th.cost-col, .price-table td.cost-col{
+  background:color-mix(in srgb, var(--s3) 9%, var(--card)) !important;
+}
+.price-table th.guia-col, .price-table td.guia-col{
+  border-left:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
+  border-right:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
+}
+.price-table th.sim-col, .price-table td.sim-col{
+  background:color-mix(in srgb, var(--wine) 8%, var(--card)) !important;
+}
+.price-table td.sim-col.sim-dim{background:color-mix(in srgb, var(--wine) 5%, var(--card)) !important;}
 .tier-margem{font-size:.82em; font-weight:500; opacity:.6; text-transform:none; letter-spacing:0;}
 td.price .liq-sub{display:block; font-size:9.5px; font-weight:500; color:var(--s4); opacity:.85; margin-top:1px; white-space:nowrap;}
 button.padrao-btn{
