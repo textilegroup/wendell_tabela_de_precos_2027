@@ -435,6 +435,15 @@ td.coef-readonly{background:var(--sunk); color:var(--ink-2); font-weight:600;}
 .coef-ano-col.off{opacity:.5;}
 .coef-ano-btn:disabled{cursor:not-allowed;}
 .coef-ano-linha{flex:0 0 100%; display:flex; justify-content:center;}
+/* Cabeçalhos do painel sempre alinhados: tudo a partir do topo, e cada
+   elemento com altura fixa, haja o que houver em cada coluna. */
+table.coef-table thead th{vertical-align:top !important;}
+table.coef-table .coef-th{align-items:center; align-content:flex-start;}
+.coef-ano-col{box-sizing:border-box; height:24px; align-items:center;}
+.coef-ano-col .coef-ano-btn{border:1.5px solid transparent;}
+input.coef-nome{height:26px; box-sizing:border-box;}
+.coef-col-tag{display:block; min-height:12px;}
+.coef-padrao-tag{min-height:12px;}
 td.coef-na{color:var(--ink-3); opacity:.6;}
 input.coef-nome{
   font:inherit; font-weight:700; font-size:10px; letter-spacing:.06em; text-transform:uppercase;
@@ -2280,7 +2289,7 @@ const SUFIXO_2027 = '_2027';
 // tabela limpo de CBS/IBS, que são informados à parte (como o IPI).
 const MODO_CBS = document.documentElement.classList.contains('modo-cbs');
 const SUFIXO = MODO_CBS ? '_cbs' : SUFIXO_2027;
-const CBS_PADRAO = 0.112, IBS_PADRAO = 0.001;
+const CBS_PADRAO = 0.104, IBS_PADRAO = 0.001;   // aprovados: CBS 10,4% + IBS 0,1%
 // Salvar guarda um RASCUNHO (linhas *_rasc, que ninguém mais lê); Publicar
 // copia o rascunho para a versão no ar. PUBLICADO = o que está no ar;
 // RASC = chaves com rascunho salvo e ainda não publicado.
@@ -3262,7 +3271,8 @@ function renderCoefPanel(){
       +   ' aria-pressed="'+(i === padraoDe(key) ? 'true' : 'false')+'"'
       +   ' title="'+escAttr(t(i === padraoDe(key) ? 'padraoOnTip' : 'padraoTip'))+'">'+(i === padraoDe(key) ? '★' : '☆')+'</button>'
       + '</span><span class="coef-col-tag'+(vis[i]?' on':'')+'">'+(vis[i]?t('coefVisTag'):t('coefOcuTag'))+'</span>'
-      + (i === padraoDe(key) ? '<span class="coef-padrao-tag">★ '+escAttr(t('padraoOn'))+'</span>' : '')
+      // O selo sempre ocupa a linha (vazio nas outras colunas): cabeçalhos alinhados.
+      + '<span class="coef-padrao-tag">'+(i === padraoDe(key) ? '★ '+escAttr(t('padraoOn')) : '&nbsp;')+'</span>'
       + '</th>';
   }
   thead += '</tr></thead>';
