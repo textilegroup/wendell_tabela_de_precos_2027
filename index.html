@@ -424,6 +424,15 @@ td.coef-readonly{background:var(--sunk); color:var(--ink-2); font-weight:600;}
 }
 /* 2027: cabeçalho de cada tabela com olho (Representante vê?) e excluir */
 .coef-th{display:flex; align-items:center; justify-content:center; gap:3px; flex-wrap:wrap;}
+/* Nome da coluna, editável: parece texto, vira campo ao passar/clicar */
+input.coef-nome{
+  font:inherit; font-weight:700; font-size:10px; letter-spacing:.06em; text-transform:uppercase;
+  width:9.5ch; min-width:0; padding:2px 4px; text-align:center; color:inherit;
+  background:transparent; border:1px dashed color-mix(in srgb, currentColor 35%, transparent); border-radius:5px;
+}
+input.coef-nome::placeholder{color:inherit; opacity:1;}
+input.coef-nome:hover:not(:disabled), input.coef-nome:focus{background:var(--card); border-style:solid; border-color:var(--wine-soft); outline:none;}
+input.coef-nome:disabled{border-color:transparent; cursor:default;}
 .coef-th-btn{border:0; background:transparent; color:var(--ink-3); cursor:pointer;
   padding:2px 3px; border-radius:5px; line-height:1; font:inherit; font-size:11px;}
 .coef-th-btn:hover:not(:disabled){background:var(--line-2); color:var(--ink);}
@@ -2259,6 +2268,9 @@ const DEFAULT_PARAMS = JSON.parse(JSON.stringify(DATA.params));
 const FACTORY_PRODUCTS = JSON.parse(JSON.stringify(DATA.products));
 
 let dbConnected = false;
+// O banco já tem a coluna "nomes" (migracao-nomes-precos.sql)? Sem ela, os
+// campos de nome ficam desligados e nada de nome é enviado ao salvar.
+let NOMES_OK = false;
 
 // O prefixo numérico do código define a família do produto (6=Nãotecidas,
 // 7=Tecidas, 8=Malhas). Produtos como "7FB40PAEA" já vieram cadastrados em
@@ -2308,6 +2320,9 @@ function aplicarParamsServidor(raw){
       DATA.params[key].adjust = row.adjust || row.margins.map(()=>0);
       // Representante: quais tabelas da Gerencial ele enxerga (1 = Tabela 1)
       if(Array.isArray(row.tabelas)) DATA.params[key].tabelas = row.tabelas.map(Number);
+      // Nome de cada coluna de preço (vazio = "Preço", "Preço 2"...).
+      if('nomes' in row) NOMES_OK = true;
+      DATA.params[key].nomes = Array.isArray(row.nomes) ? row.nomes.map(x=>x ? String(x) : null) : null;
     }
   });
   // O olho de cada coluna da Gerencial sai da lista de tabelas do
@@ -2387,6 +2402,7 @@ async function loadFromSupabase(){
           }
           DATA.params[k].margins = new Array(r.data.tiers).fill(null);
           // Números das tabelas que a Gerência deixou visíveis (ex.: 1, 2, 4)
+          DATA.params[k].nomes = Array.isArray(r.data.nomes) ? r.data.nomes : null;
           DATA.params[k].tabelas = (Array.isArray(r.data.tabelas) && r.data.tabelas.length === r.data.tiers)
             ? r.data.tabelas.map(Number)
             : Array.from({length:r.data.tiers}, (_,j)=>j+1);
@@ -2437,6 +2453,7 @@ async function saveCoefficientsToSupabase(versionKey){
              commissions: q.commissions, adjust: q.adjust || q.margins.map(()=>0),
              tabelas: roleOf(k) === 'repr' ? (q.tabelas || null) : null,
              updated_at: agora };
+    if(NOMES_OK) linha.nomes = Array.isArray(q.nomes) && q.nomes.some(Boolean) ? q.nomes : null;
     // Modo CBS grava CBS e IBS; o PIS/COFINS da linha é mantido (o banco exige).
     if(MODO_CBS){
       linha.cbs = q.cbs; linha.ibs = q.ibs;
@@ -2485,6 +2502,8 @@ if(MODO_GER){
 }
 
 await loadFromSupabase();
+// Toda versão passa a ter a lista de nomes do mesmo tamanho dos preços.
+Object.keys(DATA.params).forEach(k=>{ normalizaNomes(DATA.params[k]); });
 
 // Ponto de referência ("o que está salvo no banco agora") — usado para detectar
 // alterações não salvas (simulação) por versão.
@@ -2572,7 +2591,7 @@ const I18N = {
     statusRepr:"Módulo representante — margens ocultas", statusGer:"Módulo gerencial — margens visíveis",
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
-    precoCol:"Preço",
+    precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
     liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Custo × markup só de margem e comissão do Preço (1ª coluna). Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(p)=> 'Preço −' + p,
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
@@ -2706,7 +2725,7 @@ const I18N = {
     statusRepr:"Sales rep module — margins hidden", statusGer:"Management module — margins visible",
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
-    precoCol:"Price",
+    precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
     liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(p)=> 'Price −' + p,
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
@@ -2897,7 +2916,19 @@ function tabNum(block, i){ return (block && block.tabelas && block.tabelas[i]) |
 // do que está em tela (Preço 2, Preço 3...). O Representante vê as dele
 // numeradas em sequência, mesmo que a Gerência tenha ocultado alguma.
 function precoNome(n){ return n === 1 ? t('precoCol') : t('precoCol') + ' ' + n; }
-function tabNome(block, i){ return precoNome(i + 1); }
+// Nome da coluna: o que a Gerência deu no painel de coeficientes ou, sem
+// nome, "Preço", "Preço 2"...
+function tabNome(block, i){
+  const nm = block && Array.isArray(block.nomes) ? block.nomes[i] : null;
+  return nm ? escAttr(nm) : precoNome(i + 1);
+}
+function normalizaNomes(q){
+  if(!q || !Array.isArray(q.margins)) return;
+  const n = q.margins.length;
+  const v = (Array.isArray(q.nomes) ? q.nomes : []).slice(0, n).map(x=>x ? String(x) : null);
+  while(v.length < n) v.push(null);
+  q.nomes = v;
+}
 // Guia de desconto: Preço (1ª coluna) com o desconto máximo do Representante,
 // e a margem que sobra nesse preço (comissão do Preço mantida).
 function guiaDesconto(r, block){
@@ -2953,6 +2984,7 @@ function currentBlock(){
     date: p.date,
     note: state.lang==='en' ? p.note_en : p.note,
     margins: p.margins, commissions: p.commissions,
+    nomes: Array.isArray(p.nomes) ? p.nomes : null,
     // Número de cada coluna (o Representante pode ver, p.ex., Tabelas 1, 2 e 4)
     tabelas: (roleOf(key) === 'repr' && Array.isArray(p.tabelas) && p.tabelas.length === p.margins.length)
       ? p.tabelas : p.margins.map((_,i)=>i+1),
@@ -3015,6 +3047,7 @@ function espelhaRepr(gerKey){
   r.commissions = idx.map(i=>g.commissions[i]);
   r.adjust      = idx.map(i=>adj[i] || 0);
   r.tabelas     = idx.map(i=>i+1);
+  r.nomes       = idx.map(i=>(Array.isArray(g.nomes) && g.nomes[i]) || null);
   return rKey;
 }
 
@@ -3074,7 +3107,11 @@ function renderCoefPanel(){
   const oculta = i => vis[i] ? '' : ' coef-col-oculta';
   for(let i=0;i<n;i++){
     thead += '<th class="'+oculta(i).trim()+'"><span class="coef-th">'
-      + '<span>'+precoNome(i+1)+'</span>'
+      + '<input type="text" class="coef-nome" maxlength="24" data-index="'+i+'"'
+      +   ' value="'+escAttr((Array.isArray(p.nomes) && p.nomes[i]) || '')+'"'
+      +   ' placeholder="'+escAttr(precoNome(i+1))+'"'
+      +   (NOMES_OK ? ' title="'+escAttr(t('coefNomeTip'))+'"' : ' disabled title="'+escAttr(t('coefNomeSemBanco'))+'"')
+      +   ' aria-label="'+escAttr(t('coefNomeTip'))+'">'
       + '<button type="button" class="coef-th-btn coef-eye'+(vis[i]?'':' off')+'" data-index="'+i+'"'
       +   ' aria-pressed="'+(vis[i]?'true':'false')+'" title="'+escAttr(vis[i]?t('coefVisTip'):t('coefOcuTip'))+'">'
       +   '<svg class="ico" aria-hidden="true"><use href="#'+(vis[i]?'i-eye':'i-eye-off')+'"></use></svg></button>'
@@ -3136,6 +3173,14 @@ function renderCoefPanel(){
   });
   side.querySelectorAll('.coef-in-side').forEach(inp=>{
     inp.addEventListener('change', onCoefChange);
+  });
+  table.querySelectorAll('.coef-nome').forEach(inp=>{
+    inp.addEventListener('change', ()=>{
+      const i = parseInt(inp.dataset.index, 10);
+      const v = inp.value.trim().slice(0, 24);
+      coefEditar(q=>{ q.nomes[i] = v || null; return true; });
+    });
+    inp.addEventListener('keydown', e=>{ if(e.key === 'Enter') inp.blur(); });
   });
   table.querySelectorAll('.coef-eye').forEach(b=>{
     b.addEventListener('click', ()=> coefToggleVisivel(parseInt(b.dataset.index,10)));
@@ -3218,6 +3263,7 @@ function coefEditar(fn){
   const p = COEF_PEND.params;
   if(!Array.isArray(p.adjust)) p.adjust = p.margins.map(()=>0);
   p.visivel = visivelDe(p);
+  normalizaNomes(p);
   const ok = fn(p);
   if(ok) showAdminMsg('', true);
   if(JSON.stringify(COEF_PEND.params) === JSON.stringify(DATA.params[key])) COEF_PEND = null;
@@ -3236,7 +3282,7 @@ function coefToggleVisivel(i){
 function coefExcluirTabela(i){
   coefEditar(p=>{
     if(p.margins.length <= MIN_TABELAS){ showAdminMsg(t('coefMinTabs'), false); return false; }
-    ['margins','commissions','adjust','visivel'].forEach(f=>{ p[f].splice(i, 1); });
+    ['margins','commissions','adjust','visivel','nomes'].forEach(f=>{ p[f].splice(i, 1); });
     if(!p.visivel.some(Boolean)) p.visivel[0] = true;
     return true;
   });
@@ -3249,6 +3295,7 @@ function coefAdicionarTabela(){
     p.commissions.push(n ? p.commissions[n-1] : 0);
     p.adjust.push(0);
     p.visivel.push(false);
+    p.nomes.push(null);
     return true;
   });
 }
