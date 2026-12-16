@@ -819,6 +819,16 @@ td.sim-margin.negative{color:var(--neg);}
 .quote-count{font-size:11.5px; font-weight:700; color:var(--wine-ink);}
 /* Botão "marcar/limpar toda a coluna" no cabeçalho de cada tabela de preço.
    Fica acima do rótulo da coluna e some na impressão. */
+/* Tabela padrão: estrela no topo da coluna; a escolhida fica em destaque */
+button.padrao-btn{
+  display:block; margin:0 auto 4px; font:inherit; font-size:9px; font-weight:700;
+  letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; cursor:pointer;
+  padding:2px 7px; border-radius:999px; line-height:1.3;
+  border:1px dashed var(--line); background:transparent; color:var(--ink-3);
+}
+button.padrao-btn:hover{border-style:solid; border-color:var(--s2); color:var(--s2);}
+button.padrao-btn.on{border:1px solid var(--s2); background:var(--s2); color:#fff; cursor:default;}
+.price-table th.th-padrao{box-shadow:inset 0 3px 0 var(--s2);}
 .col-pick{
   display:block; margin:0 0 3px auto;
   font:inherit; font-size:8px; font-weight:700; letter-spacing:.06em;
@@ -2271,6 +2281,9 @@ let dbConnected = false;
 // O banco já tem a coluna "nomes" (migracao-nomes-precos.sql)? Sem ela, os
 // campos de nome ficam desligados e nada de nome é enviado ao salvar.
 let NOMES_OK = false;
+// Idem para a coluna "padrao" (migracao-tabela-padrao.sql). Sem ela, a
+// tabela padrão fica guardada só neste navegador.
+let PADRAO_OK = false;
 
 // O prefixo numérico do código define a família do produto (6=Nãotecidas,
 // 7=Tecidas, 8=Malhas). Produtos como "7FB40PAEA" já vieram cadastrados em
@@ -2323,6 +2336,9 @@ function aplicarParamsServidor(raw){
       // Nome de cada coluna de preço (vazio = "Preço", "Preço 2"...).
       if('nomes' in row) NOMES_OK = true;
       DATA.params[key].nomes = Array.isArray(row.nomes) ? row.nomes.map(x=>x ? String(x) : null) : null;
+      // Tabela padrão (só Gerencial): a coluna sobre a qual a taxa USD é simulada.
+      if('padrao' in row) PADRAO_OK = true;
+      DATA.params[key].padrao = (row.padrao === null || row.padrao === undefined) ? null : Number(row.padrao);
     }
   });
   // O olho de cada coluna da Gerencial sai da lista de tabelas do
@@ -2453,6 +2469,7 @@ async function saveCoefficientsToSupabase(versionKey){
              commissions: q.commissions, adjust: q.adjust || q.margins.map(()=>0),
              tabelas: roleOf(k) === 'repr' ? (q.tabelas || null) : null,
              updated_at: agora };
+    if(PADRAO_OK && roleOf(k) === 'ger') linha.padrao = padraoDe(k);
     if(NOMES_OK) linha.nomes = Array.isArray(q.nomes) && q.nomes.some(Boolean) ? q.nomes : null;
     // Modo CBS grava CBS e IBS; o PIS/COFINS da linha é mantido (o banco exige).
     if(MODO_CBS){
@@ -2664,6 +2681,7 @@ const I18N = {
     colPickAll:"Marcar todos os itens em tela nesta coluna",
     colPickNone:"Limpar todos os itens desta coluna",
     colPickAllShort:"todos", colPickNoneShort:"limpar",
+    padraoOn:"Padrão", padraoSet:"Tornar padrão", padraoTip:"Adotar esta coluna como tabela padrão (a taxa USD/BRL é simulada só nela)", padraoOnTip:"Tabela padrão: a taxa USD/BRL é simulada só nesta coluna", padraoErro:"Não foi possível gravar a tabela padrão.",
     selectedSuffix:"selecionados",
     theme:"Tema", sair:"Sair", sairTip:"Encerrar a sessão da Central de Acesso",
     custosBtn:"Custos", custosTip:"Abrir a tabela de custos completa em outra aba",
@@ -2797,6 +2815,7 @@ const I18N = {
     colPickAll:"Select every item on screen in this column",
     colPickNone:"Clear every item in this column",
     colPickAllShort:"all", colPickNoneShort:"clear",
+    padraoOn:"Default", padraoSet:"Make default", padraoTip:"Adopt this column as the default table (the USD/BRL rate is simulated only on it)", padraoOnTip:"Default table: the USD/BRL rate is simulated only on this column", padraoErro:"Could not save the default table.",
     selectedSuffix:"selected",
     theme:"Theme", sair:"Sign out", sairTip:"End the Central de Acesso session",
     custosBtn:"Costs", custosTip:"Open the full cost table in a new tab",
@@ -2922,6 +2941,35 @@ function tabNome(block, i){
   const nm = block && Array.isArray(block.nomes) ? block.nomes[i] : null;
   return nm ? escAttr(nm) : precoNome(i + 1);
 }
+// Coluna padrão da versão (índice). Sem escolha, a 1ª.
+function padraoDe(key){
+  const q = DATA.params[key];
+  if(!q || !Array.isArray(q.margins)) return 0;
+  let i = q.padrao;
+  if(!PADRAO_OK){
+    try{ const v = localStorage.getItem('wgi_padrao' + SUFIXO + '_' + key); if(v !== null) i = Number(v); }catch(e){}
+  }
+  return (Number.isInteger(i) && i >= 0 && i < q.margins.length) ? i : 0;
+}
+async function setPadrao(i){
+  const key = state.coefVersion;
+  if(roleOf(key) !== 'ger') return;
+  [DATA.params[key], SAVED_PARAMS[key], PUBLICADO && PUBLICADO[key],
+   (COEF_PEND && COEF_PEND.key === key) ? COEF_PEND.params : null].forEach(q=>{ if(q) q.padrao = i; });
+  render();
+  if(!PADRAO_OK){
+    try{ localStorage.setItem('wgi_padrao' + SUFIXO + '_' + key, String(i)); }catch(e){}
+    return;
+  }
+  const alvos = [key + SUFIXO];
+  if(RASC.has(key)) alvos.push(key + SUFIXO_RASC);
+  const { error } = await supabase.from('wgi_price_coefficients')
+    .update({ padrao: i }).in('version_key', alvos);
+  if(error){
+    console.warn('Falha ao gravar a tabela padrão:', describeError(error), error);
+    showAdminMsg(t('padraoErro'), false);
+  }
+}
 function normalizaNomes(q){
   if(!q || !Array.isArray(q.margins)) return;
   const n = q.margins.length;
@@ -2985,6 +3033,8 @@ function currentBlock(){
     note: state.lang==='en' ? p.note_en : p.note,
     margins: p.margins, commissions: p.commissions,
     nomes: Array.isArray(p.nomes) ? p.nomes : null,
+    padrao: padraoDe(key),
+    podePadrao: MODO_GER && roleOf(key) === 'ger',
     // Número de cada coluna (o Representante pode ver, p.ex., Tabelas 1, 2 e 4)
     tabelas: (roleOf(key) === 'repr' && Array.isArray(p.tabelas) && p.tabelas.length === p.margins.length)
       ? p.tabelas : p.margins.map((_,i)=>i+1),
@@ -3283,6 +3333,9 @@ function coefExcluirTabela(i){
   coefEditar(p=>{
     if(p.margins.length <= MIN_TABELAS){ showAdminMsg(t('coefMinTabs'), false); return false; }
     ['margins','commissions','adjust','visivel','nomes'].forEach(f=>{ p[f].splice(i, 1); });
+    if(Number.isInteger(p.padrao)){
+      if(p.padrao === i) p.padrao = 0; else if(p.padrao > i) p.padrao -= 1;
+    }
     if(!p.visivel.some(Boolean)) p.visivel[0] = true;
     return true;
   });
@@ -3953,6 +4006,12 @@ function bindSelection(block, codigosEmTela){
   });
   // Abre/recolhe Preço mínimo, Preço líquido, COGS e Custo. Com as duas
   // tabelas lado a lado, o quadro CBS acompanha (e vice-versa).
+  document.querySelectorAll('button.padrao-btn').forEach(btn=>{
+    btn.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      if(!btn.classList.contains('on')) setPadrao(parseInt(btn.dataset.col, 10));
+    });
+  });
   document.querySelectorAll('button.grp-btn[data-grp="det"]').forEach(btn=>{
     btn.addEventListener('click', (ev)=>{
       ev.stopPropagation();
@@ -4123,7 +4182,7 @@ function focoFicha(row, block){
          +  (sub ? '<span class="ft-sub">'+sub+'</span>' : '')
          +  '</span><span class="ft-sep" aria-hidden="true"></span>'
          +  '<span class="ft-price">'+fmtBRL(row.prices[i])
-         +  tagUsd(row.prices[i], row)+'</span></div>';
+         +  (i === block.padrao ? tagUsd(row.prices[i], row) : '')+'</span></div>';
   });
   if(isGer && !block.isLegacy){
     const g = guiaDesconto(row, block);
@@ -4519,7 +4578,13 @@ function render(){
         thead += '<th>'+t('priceCol')+'</th>';
       } else {
         shownTiers.forEach(i=>{
-          thead += '<th>'
+          thead += '<th'+(showMarginPct && block.podePadrao && i === block.padrao ? ' class="th-padrao"' : '')+'>'
+                +  ((showMarginPct && block.podePadrao)
+                     ? '<button type="button" class="padrao-btn no-print'+(i === block.padrao ? ' on' : '')+'" data-col="'+i+'"'
+                       + ' aria-pressed="'+(i === block.padrao ? 'true' : 'false')+'"'
+                       + ' title="'+escAttr(t(i === block.padrao ? 'padraoOnTip' : 'padraoTip'))+'">'
+                       + (i === block.padrao ? '★ ' + escAttr(t('padraoOn')) : '☆ ' + escAttr(t('padraoSet'))) + '</button>'
+                     : '')
                 +  colPickBtn(i, codigosEmTela, block)
                 +  tierLabels[i]
                 +  ((showMarginPct && block.visivel && block.visivel[i] === false)
@@ -4621,7 +4686,8 @@ function render(){
                 +  ' data-code="'+escAttr(r.code)+'" data-col="'+i+'"'
                 +  ' data-comm="'+escAttr(cTxt)+'"'
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
-                +  tagUsd(r.prices[i], r)+'</td>';
+                // Taxa USD simulada só na coluna da tabela padrão.
+                +  (i === block.padrao ? tagUsd(r.prices[i], r) : '')+'</td>';
           });
           if(detAvail) tds += '<td class="det-col no-print"></td>';
           if(showGuia){
