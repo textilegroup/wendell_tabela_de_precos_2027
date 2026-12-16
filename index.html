@@ -851,12 +851,18 @@ td.sim-margin.negative{color:var(--neg);}
    Fica acima do rótulo da coluna e some na impressão. */
 /* Tabela padrão: estrela no topo da coluna; a escolhida fica em destaque */
 /* Cada grupo recolhível tem um fundo próprio em todas as células (cabeçalho,
-   linhas e comissões): azul leve = Mín. · COGS; vinho leve = Simulação. */
+   linhas e comissões): azul leve = Preço mínimo; vinho leve = Simulação. */
 .price-table th.det-col, .price-table td.det-col,
-.price-table th.guia-col, .price-table td.guia-col,
-.price-table th.cost-col, .price-table td.cost-col{
+.price-table th.guia-col, .price-table td.guia-col{
   background:color-mix(in srgb, var(--s3) 9%, var(--card)) !important;
 }
+/* COGS: coluna laranja própria, sempre à vista */
+.price-table th.cost-col, .price-table td.cost-col{
+  background:color-mix(in srgb, #E07B1F 10%, var(--card)) !important;
+}
+.price-table th.cost-col{box-shadow:inset 0 3px 0 #E07B1F !important; color:#B35F10 !important;}
+/* Colunas de preço 2026: faixa cinza clara no topo */
+.price-table th.th-ano26{box-shadow:inset 0 3px 0 color-mix(in srgb, var(--ink-3) 45%, transparent);}
 .price-table th.guia-col, .price-table td.guia-col{
   border-left:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
   border-right:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
@@ -2736,7 +2742,7 @@ const I18N = {
     simModeTip:"Alternar entre digitar o preço (e ver a margem) ou digitar a margem (e ver o preço)",
     simImpossible:"markup impossível",
     simClearField:"Limpar este campo",
-    detGroupLabel:"Mín. · COGS", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", detOpenTip:"Mostrar as colunas Preço mínimo e COGS", detCloseTip:"Ocultar as colunas Preço mínimo e COGS",
+    detGroupLabel:"Preço mínimo", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", detOpenTip:"Mostrar a coluna Preço mínimo", detCloseTip:"Ocultar a coluna Preço mínimo",
     simGroupLabel:"Simulação", simGroupOpenTip:"Mostrar as colunas de simulação (preço, comissão e margem)",
     simGroupCloseTip:"Recolher as colunas de simulação", simClear:"Limpar simulação",
     priceCol:"Preço",
@@ -2870,7 +2876,7 @@ const I18N = {
     simModeTip:"Switch between typing the price (and seeing the margin) or typing the margin (and seeing the price)",
     simImpossible:"impossible markup",
     simClearField:"Clear this field",
-    detGroupLabel:"Min. · COGS", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
+    detGroupLabel:"Minimum price", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
     simGroupLabel:"Simulation", simGroupOpenTip:"Open the simulation columns",
     simGroupCloseTip:"Collapse the simulation columns", simClear:"Clear simulation",
     priceCol:"Price",
@@ -4635,7 +4641,7 @@ function render(){
   // (começa recolhido). detAvail: o grupo existe; state.detOpen: aberto.
   const detAvail = showMargin && !quote;
   const detOpen = detAvail && !!state.detOpen;
-  const showCost = detOpen;
+  const showCost = detAvail;   // COGS fica sempre à vista (fora do grupo azul)
   // A fonte do custo (ESPECIAL, COGS2...) e a taxa USD saíram da tabela: o
   // próprio custo, em R$, é a coluna "COGS".
   const showCogs = false;
@@ -4655,6 +4661,14 @@ function render(){
   const difRef = block.margins.length > 1 ? (difIp + 1 < block.margins.length ? difIp + 1 : difIp - 1) : -1;
   const showDif = showMarginPct && block.podePadrao && !block.isLegacy && difRef >= 0;
   const shownTiers = block.margins.map((m,i)=>i);
+  // O grupo azul (Preço mínimo) entra logo antes da primeira coluna 2026
+  // (que não seja a padrão); sem coluna 2026, depois de todos os preços.
+  let detPos = shownTiers.length;
+  if(block.anos){
+    for(const i of shownTiers){ if(i !== difIp && block.anos[i] === 2026){ detPos = i; break; } }
+  }
+  // Colunas 2026 ganham uma faixa cinza clara no topo.
+  const ano26 = i => !!(showMarginPct && block.anos && block.anos[i] === 2026);
   // Coluna-guia do desconto máximo do Representante (só Gerencial, nunca no
   // orçamento nem no PDF).
   const showGuia = detOpen && !block.isLegacy;
@@ -4757,8 +4771,32 @@ function render(){
         // controle interno e não vai para o documento do cliente.
         thead += '<th>'+t('priceCol')+'</th>';
       } else {
+        const detHead = ()=>{ let h = '';
+        if(detAvail){
+          h += '<th class="det-col grp-det-col grp-head no-print'+(detOpen ? '' : ' collapsed')+'">'
+                +  grpBtn('det', detOpen, t('detGroupLabel'), t(detOpen ? 'detCloseTip' : 'detOpenTip'))
+                +  '</th>';
+        }
+        if(showGuia){
+          h += '<th class="guia-col grp-det-col no-print" title="'+escAttr(t('guiaTip'))+'">'
+                +  escAttr(t('guiaCol'))
+                +  '<span class="tier-pct guia-base">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(guiaPct))+'</span>'
+                // Margem no título, como nas colunas de preço: com o desconto
+                // fixo sobre o preço padrão ela é a mesma para todos os itens.
+                +  (guiaMargemCol(block) !== null
+                     ? '<span class="tier-pct">'+fmtPct(guiaMargemCol(block))
+                       + ' <small class="tier-margem">'+escAttr(t('tierMargem'))+'</small></span>' : '')
+                +  '</th>';
+        }
+        if(showLiq){
+          h += '<th class="liq-col grp-det-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
+                +  escAttr(t('liqCol'))
+                +  '<span class="tier-pct">'+escAttr(MODO_CBS ? t('liqSubCbs') : t('liqSub'))+'</span></th>';
+        }
+          return h; };
         shownTiers.forEach(i=>{
-          thead += '<th'+(showMarginPct && block.podePadrao && i === block.padrao ? ' class="th-padrao"' : '')+'>'
+          if(i === detPos) thead += detHead();
+          thead += '<th class="'+(showMarginPct && block.podePadrao && i === block.padrao ? 'th-padrao' : (ano26(i) ? 'th-ano26' : ''))+'">'
                 +  ((showMarginPct && block.podePadrao)
                      // A escolha é feita no painel de coeficientes; aqui só o selo.
                      ? (i === block.padrao
@@ -4780,31 +4818,10 @@ function render(){
                   +  '<span class="dif-nomes">'+tierLabels[difIp]+'<br>x '+tierLabels[difRef]+'</span></th>';
           }
         });
-        if(detAvail){
-          thead += '<th class="det-col grp-det-col grp-head no-print'+(detOpen ? '' : ' collapsed')+'">'
-                +  grpBtn('det', detOpen, t('detGroupLabel'), t(detOpen ? 'detCloseTip' : 'detOpenTip'))
-                +  '</th>';
-        }
-        if(showGuia){
-          thead += '<th class="guia-col grp-det-col no-print" title="'+escAttr(t('guiaTip'))+'">'
-                +  escAttr(t('guiaCol'))
-                +  '<span class="tier-pct guia-base">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(guiaPct))+'</span>'
-                // Margem no título, como nas colunas de preço: com o desconto
-                // fixo sobre o preço padrão ela é a mesma para todos os itens.
-                +  (guiaMargemCol(block) !== null
-                     ? '<span class="tier-pct">'+fmtPct(guiaMargemCol(block))
-                       + ' <small class="tier-margem">'+escAttr(t('tierMargem'))+'</small></span>' : '')
-                +  '</th>';
-        }
-        if(showLiq){
-          thead += '<th class="liq-col grp-det-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
-                +  escAttr(t('liqCol'))
-                +  '<span class="tier-pct">'+escAttr(MODO_CBS ? t('liqSubCbs') : t('liqSub'))+'</span></th>';
-        }
-        // COGS fica junto do Preço mínimo e do Preço líquido: o grupo que o
-        // botão abre e fecha é contínuo.
-        if(showCost){ thead += '<th class="cost-col grp-det-col" title="'+escAttr(t('cogsTip'))+'">'+t('costCol')+'</th>'; }
+        if(detPos >= shownTiers.length) thead += detHead();
       }
+      // COGS: coluna laranja própria, sempre à vista (Gerência), antes da Simulação.
+      if(showCost){ thead += '<th class="cost-col" title="'+escAttr(t('cogsTip'))+'">'+t('costCol')+'</th>'; }
       // Grupo de simulação: fica SEMPRE visível como um grupo recolhido no
       // cabeçalho (nunca some da tabela) e abre/fecha as três colunas no lugar.
       if(simAvailable){
@@ -4868,7 +4885,29 @@ function render(){
         if(quote){
           tds += '<td class="price" data-label="'+t('priceCol')+'">'+fmtBRL(priceForRow(r, block))+'</td>';
         } else {
+          const detRow = ()=>{ let h = '';
+          if(detAvail) h += '<td class="det-col no-print"></td>';
+          if(showGuia){
+            // Mesmo formato da coluna padrão: preço, o que entra por fora
+            // (+ CBS/IBS ou + IPI) e, embaixo, o valor sem impostos.
+            const g = guiaDesconto(r, block);
+            const ip = Number.isInteger(block.padrao) ? block.padrao : 0;
+            const a27 = !!(block.anos && block.anos[ip] === 2027);
+            const gl = guiaLiquido(r, block, g);
+            h += '<td class="price guia-col no-print" data-label="'+escAttr(t('guiaCol'))+'"'
+                +  ' title="'+escAttr(t('guiaTip'))+'">'+fmtBRL(g.price)
+                +  (a27 ? '<span class="preco-mais">'+escAttr(t('maisCbs'))+'</span>'
+                        : ((r.ipi > 0) ? '<span class="preco-mais">'+escAttr(t('maisIpi'))+'</span>' : ''))
+                +  (gl !== null ? '<span class="liq-sub">'+escAttr(t(a27 ? 'liqAbrev27' : 'liqAbrev26'))+' '+fmtBRL(gl)+'</span>' : '')
+                +  '</td>';
+          }
+          if(showLiq){
+            h += '<td class="price liq-col no-print" data-label="'+escAttr(t('liqCol'))+'">'
+                +  fmtBRL(precoLiquido(r.cost, block))+'</td>';
+          }
+            return h; };
           shownTiers.forEach(i=>{
+            if(i === detPos) tds += detRow();
             const on = (picked === String(i));
             // data-comm: a comissão daquela tabela viaja junto do preço. No
             // celular a ficha mostra "Tabela N | preço | comissão" na mesma
@@ -4897,32 +4936,14 @@ function render(){
                   +  (d === null ? '—' : (d >= 0 ? '+' : '−') + (Math.abs(d)*100).toLocaleString(state.lang==='en'?'en-US':'pt-BR', {maximumFractionDigits:1}) + '%') + '</td>';
             }
           });
-          if(detAvail) tds += '<td class="det-col no-print"></td>';
-          if(showGuia){
-            // Mesmo formato da coluna padrão: preço, o que entra por fora
-            // (+ CBS/IBS ou + IPI) e, embaixo, o valor sem impostos.
-            const g = guiaDesconto(r, block);
-            const ip = Number.isInteger(block.padrao) ? block.padrao : 0;
-            const a27 = !!(block.anos && block.anos[ip] === 2027);
-            const gl = guiaLiquido(r, block, g);
-            tds += '<td class="price guia-col no-print" data-label="'+escAttr(t('guiaCol'))+'"'
-                +  ' title="'+escAttr(t('guiaTip'))+'">'+fmtBRL(g.price)
-                +  (a27 ? '<span class="preco-mais">'+escAttr(t('maisCbs'))+'</span>'
-                        : ((r.ipi > 0) ? '<span class="preco-mais">'+escAttr(t('maisIpi'))+'</span>' : ''))
-                +  (gl !== null ? '<span class="liq-sub">'+escAttr(t(a27 ? 'liqAbrev27' : 'liqAbrev26'))+' '+fmtBRL(gl)+'</span>' : '')
-                +  '</td>';
-          }
-          if(showLiq){
-            tds += '<td class="price liq-col no-print" data-label="'+escAttr(t('liqCol'))+'">'
-                +  fmtBRL(precoLiquido(r.cost, block))+'</td>';
-          }
-          if(showCost){
-            // Custo em R$ e, embaixo, qual COGS foi aplicado (COGS2, ESPECIAL...).
-            tds += '<td class="cost-col" data-label="'+t('costCol')+'">'+fmtCost(r.cost)
-                +  (custoUsd(r) === null ? '' : '<span class="usd-conv">'+fmtCost(custoUsd(r))+'</span>')
-                +  (r.fonte ? '<span class="cogs-aplicado">'+escAttr(r.fonte)+'</span>' : '')
-                +  '</td>';
-          }
+          if(detPos >= shownTiers.length) tds += detRow();
+        }
+        if(showCost){
+          // Custo em R$ e, embaixo, qual COGS foi aplicado (COGS2, ESPECIAL...).
+          tds += '<td class="cost-col" data-label="'+t('costCol')+'">'+fmtCost(r.cost)
+              +  (custoUsd(r) === null ? '' : '<span class="usd-conv">'+fmtCost(custoUsd(r))+'</span>')
+              +  (r.fonte ? '<span class="cogs-aplicado">'+escAttr(r.fonte)+'</span>' : '')
+              +  '</td>';
         }
         // Colunas de simulação. A chave no cabeçalho decide quem é entrada:
         // "margem pelo preço" (digita preço -> sai margem) ou "preço pela
@@ -5015,15 +5036,19 @@ function render(){
       // deslocados uma coluna na impressão.
       let cTds = (showAdm ? '<td class="adm-col no-print"></td>' : '')
                + '<td class="commission-label" colspan="'+(quote ? 2 : 3)+'">'+t('commissionsLabel')+'</td>';
+      const detCom = ()=>{ let h = '';
+      if(detAvail) h += '<td class="commission-value det-col no-print"></td>';
+      if(showGuia) h += '<td class="commission-value guia-col no-print">—</td>';
+      if(showLiq) h += '<td class="commission-value liq-col no-print">—</td>';
+        return h; };
       shownTiers.forEach(i=>{
+        if(i === detPos) cTds += detCom();
         const c = block.commissions[i];
         cTds += '<td class="commission-value" data-label="'+tierLabels[i]+'">'
              + (c!==null && c!==undefined ? fmtPct(c) : '—') + '</td>';
         if(showDif && i === difIp) cTds += '<td class="commission-value dif-col no-print"></td>';
       });
-      if(detAvail) cTds += '<td class="commission-value det-col no-print"></td>';
-      if(showGuia) cTds += '<td class="commission-value guia-col no-print">—</td>';
-      if(showLiq) cTds += '<td class="commission-value liq-col no-print">—</td>';
+      if(detPos >= shownTiers.length) cTds += detCom();
       if(showCost) cTds += '<td class="commission-value cost-col">—</td>';
       // As colunas de simulação não têm comissão definida — ficam vazias,
       // mas precisam existir para o alinhamento das colunas não quebrar.
