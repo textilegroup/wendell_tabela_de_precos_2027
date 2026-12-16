@@ -876,6 +876,9 @@ td.price .preco-mais{margin-left:4px; font-size:9.5px; font-weight:600; color:va
 .price-table th.dif-col, .price-table td.dif-col{width:1%; min-width:0 !important; padding-left:4px !important; padding-right:6px !important;
   text-align:center !important; white-space:nowrap; background:color-mix(in srgb, var(--s2) 7%, transparent);}
 .price-table th.dif-col{box-shadow:inset 0 3px 0 var(--s2);}
+.price-table th.dif2-col, .price-table td.dif2-col{background:color-mix(in srgb, var(--s3) 6%, transparent);}
+.price-table th.dif2-col{box-shadow:inset 0 3px 0 var(--s3);}
+th.dif2-col .dif-tit{color:var(--s3);}
 th.dif-col .dif-tit{display:block; font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--s2);}
 th.dif-col .dif-nomes{display:block; font-size:8px; font-weight:600; line-height:1.2; text-transform:none; letter-spacing:0; color:var(--ink-3);}
 td.dif-col{font-size:10.5px; font-weight:700;}
@@ -2692,7 +2695,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", difTip:"Quanto o preço padrão fica acima (+) ou abaixo (−) da coluna ao lado",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o preço 2026 fica acima (+) ou abaixo (−) do Preço mínimo", difTip:"Quanto o preço padrão fica acima (+) ou abaixo (−) da coluna ao lado",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2827,7 +2830,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", difTip:"Quanto o preço padrão fica acima (+) ou abaixo (−) da coluna ao lado",
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o preço 2026 fica acima (+) ou abaixo (−) do Preço mínimo", difTip:"Quanto o preço padrão fica acima (+) ou abaixo (−) da coluna ao lado",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -4661,17 +4664,18 @@ function render(){
   const difRef = block.margins.length > 1 ? (difIp + 1 < block.margins.length ? difIp + 1 : difIp - 1) : -1;
   const showDif = showMarginPct && block.podePadrao && !block.isLegacy && difRef >= 0;
   const shownTiers = block.margins.map((m,i)=>i);
-  // O grupo azul (Preço mínimo) entra logo antes da primeira coluna 2026
-  // (que não seja a padrão); sem coluna 2026, depois de todos os preços.
-  let detPos = shownTiers.length;
-  if(block.anos){
-    for(const i of shownTiers){ if(i !== difIp && block.anos[i] === 2026){ detPos = i; break; } }
-  }
+  // Preço mínimo (sempre à vista) entra logo depois da última coluna 2026,
+  // com uma coluna "Dif <2026> x Preço mínimo" entre as duas. Sem coluna
+  // 2026, vai para depois de todos os preços, sem o Dif.
+  let ref26 = -1;
+  if(block.anos) shownTiers.forEach(i=>{ if(block.anos[i] === 2026) ref26 = i; });
+  const detPos = ref26 >= 0 ? ref26 + 1 : shownTiers.length;
   // Colunas 2026 ganham uma faixa cinza clara no topo.
   const ano26 = i => !!(showMarginPct && block.anos && block.anos[i] === 2026);
   // Coluna-guia do desconto máximo do Representante (só Gerencial, nunca no
   // orçamento nem no PDF).
-  const showGuia = detOpen && !block.isLegacy;
+  const showGuia = detAvail && !block.isLegacy;
+  const showDif2 = showGuia && ref26 >= 0;
   const guiaPct = fmtPct(DESCONTO_MAX_REPR);
   // Preço líquido: o "Preço" (1ª coluna) sem impostos, só custo + margem +
   // comissão. Atual: tira ICMS e PIS/COFINS. CBS 2027: tira só o ICMS
@@ -4772,10 +4776,11 @@ function render(){
         thead += '<th>'+t('priceCol')+'</th>';
       } else {
         const detHead = ()=>{ let h = '';
-        if(detAvail){
-          h += '<th class="det-col grp-det-col grp-head no-print'+(detOpen ? '' : ' collapsed')+'">'
-                +  grpBtn('det', detOpen, t('detGroupLabel'), t(detOpen ? 'detCloseTip' : 'detOpenTip'))
-                +  '</th>';
+        if(showDif2){
+          h += '<th class="dif-col dif2-col no-print" title="'+escAttr(t('dif2Tip'))+'">'
+                +  '<span class="padrao-vazio"></span>'
+                +  '<span class="dif-tit">'+escAttr(t('difCol'))+'</span>'
+                +  '<span class="dif-nomes">'+tierLabels[ref26]+'<br>x '+escAttr(t('guiaCol'))+'</span></th>';
         }
         if(showGuia){
           h += '<th class="guia-col grp-det-col no-print" title="'+escAttr(t('guiaTip'))+'">'
@@ -4852,7 +4857,6 @@ function render(){
       if(showCogs){
         thead += '<th class="cogs-col" title="'+escAttr(t('cogsTip'))+'">'+t('cogsCol')+'</th>';
       }
-      if(!MODO_CBS) thead += '<th class="ipi-col">'+t('ipiCol')+'</th>';
       if(MODO_CBS) thead += '<th class="ipi-col cbs-col" title="'+escAttr(t('cbsTip'))+'">'+t('cbsCol')+'</th>';
       thead += '</tr></thead>';
       table.innerHTML = thead;
@@ -4886,7 +4890,12 @@ function render(){
           tds += '<td class="price" data-label="'+t('priceCol')+'">'+fmtBRL(priceForRow(r, block))+'</td>';
         } else {
           const detRow = ()=>{ let h = '';
-          if(detAvail) h += '<td class="det-col no-print"></td>';
+          if(showDif2){
+            const gm = guiaDesconto(r, block).price, a = r.prices[ref26];
+            const d = (a > 0 && gm > 0) ? a / gm - 1 : null;
+            h += '<td class="dif-col dif2-col no-print'+(d === null ? '' : (d >= 0 ? ' dif-mais' : ' dif-menos'))+'">'
+              +  (d === null ? '—' : (d >= 0 ? '+' : '−') + (Math.abs(d)*100).toLocaleString(state.lang==='en'?'en-US':'pt-BR', {maximumFractionDigits:1}) + '%') + '</td>';
+          }
           if(showGuia){
             // Mesmo formato da coluna padrão: preço, o que entra por fora
             // (+ CBS/IBS ou + IPI) e, embaixo, o valor sem impostos.
@@ -5016,7 +5025,6 @@ function render(){
         if(showCogs){
           tds += '<td class="cogs-col" data-label="'+t('cogsCol')+'">'+cogsCell(r)+'</td>';
         }
-        if(!MODO_CBS) tds += '<td class="ipi ipi-col" data-label="'+t('ipiCol')+'">'+(r.ipi!==null && r.ipi!==undefined ? fmtPct(r.ipi) : '—')+'</td>';
         if(MODO_CBS){
           tds += '<td class="ipi ipi-col cbs-col" data-label="'+t('cbsCol')+'" title="'+escAttr(t('cbsTip'))+'">'
               // Só o total (CBS + IBS); o detalhe fica no painel de coeficientes.
@@ -5037,7 +5045,7 @@ function render(){
       let cTds = (showAdm ? '<td class="adm-col no-print"></td>' : '')
                + '<td class="commission-label" colspan="'+(quote ? 2 : 3)+'">'+t('commissionsLabel')+'</td>';
       const detCom = ()=>{ let h = '';
-      if(detAvail) h += '<td class="commission-value det-col no-print"></td>';
+      if(showDif2) h += '<td class="commission-value dif-col dif2-col no-print"></td>';
       if(showGuia) h += '<td class="commission-value guia-col no-print">—</td>';
       if(showLiq) h += '<td class="commission-value liq-col no-print">—</td>';
         return h; };
@@ -5057,7 +5065,6 @@ function render(){
         for(let k=0;k<n;k++) cTds += '<td class="sim-col commission-value">—</td>';
       }
       if(showCogs) cTds += '<td class="commission-value cogs-col">—</td>';
-      if(!MODO_CBS) cTds += '<td class="commission-value ipi-col">—</td>';
       if(MODO_CBS) cTds += '<td class="commission-value ipi-col cbs-col">—</td>';
       commissionRow.innerHTML = cTds;
       // Comissão é informação interna — nunca vai no orçamento do cliente
