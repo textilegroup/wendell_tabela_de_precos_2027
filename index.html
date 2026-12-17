@@ -2695,7 +2695,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o preço líquido 2026 fica acima (+) ou abaixo (−) do líquido do Preço mínimo", difTip:"Quanto o preço líquido padrão fica acima (+) ou abaixo (−) do líquido da coluna ao lado",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2830,7 +2830,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o preço líquido 2026 fica acima (+) ou abaixo (−) do líquido do Preço mínimo", difTip:"Quanto o preço líquido padrão fica acima (+) ou abaixo (−) do líquido da coluna ao lado",
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -4657,19 +4657,22 @@ function render(){
   const posCat = showAdm ? posPorCategoria() : {};
   const tierCount = block.margins.length;
   const tierLabels = block.margins.map((m,i)=> tabNome(block, i));
-  // Coluna "Dif": logo depois da padrão, quanto a padrão fica acima (+) ou
-  // abaixo (−) da coluna vizinha (a seguinte; se a padrão for a última, a
-  // anterior). Só Gerencial, na tela, com mais de um preço.
-  const difIp = Number.isInteger(block.padrao) ? block.padrao : 0;
-  const difRef = block.margins.length > 1 ? (difIp + 1 < block.margins.length ? difIp + 1 : difIp - 1) : -1;
-  const showDif = showMarginPct && block.podePadrao && !block.isLegacy && difRef >= 0;
   const shownTiers = block.margins.map((m,i)=>i);
-  // Preço mínimo (sempre à vista) entra logo depois da última coluna 2026,
-  // com uma coluna "Dif <2026> x Preço mínimo" entre as duas. Sem coluna
-  // 2026, vai para depois de todos os preços, sem o Dif.
+  // Ordem pedida: padrão (2027), Dif padrão x 2026, Preço mínimo,
+  // Dif Preço mínimo x 2026, colunas 2026, COGS. ref26 é a 1ª coluna 2026.
   let ref26 = -1;
-  if(block.anos) shownTiers.forEach(i=>{ if(block.anos[i] === 2026) ref26 = i; });
-  const detPos = ref26 >= 0 ? ref26 + 1 : shownTiers.length;
+  if(block.anos) shownTiers.forEach(i=>{ if(ref26 < 0 && block.anos[i] === 2026) ref26 = i; });
+  // Coluna "Dif": logo depois da padrão, quanto a padrão fica acima (+) ou
+  // abaixo (−) da 1ª coluna 2026 (sem ela, da coluna vizinha). Só Gerencial,
+  // na tela, com mais de um preço.
+  const difIp = Number.isInteger(block.padrao) ? block.padrao : 0;
+  const difRef = block.margins.length > 1
+    ? ((ref26 >= 0 && ref26 !== difIp) ? ref26 : (difIp + 1 < block.margins.length ? difIp + 1 : difIp - 1)) : -1;
+  const showDif = showMarginPct && block.podePadrao && !block.isLegacy && difRef >= 0;
+  // Preço mínimo (sempre à vista) entra antes da 1ª coluna 2026 (se a padrão
+  // já for 2026, logo depois dela), seguido do Dif Preço mínimo x 2026.
+  // Sem coluna 2026, vai para depois de todos os preços, sem esse Dif.
+  const detPos = ref26 < 0 ? shownTiers.length : (ref26 === difIp ? ref26 + 1 : ref26);
   // Colunas 2026 ganham uma faixa cinza clara no topo.
   const ano26 = i => !!(showMarginPct && block.anos && block.anos[i] === 2026);
   // Coluna-guia do desconto máximo do Representante (só Gerencial, nunca no
@@ -4776,12 +4779,6 @@ function render(){
         thead += '<th>'+t('priceCol')+'</th>';
       } else {
         const detHead = ()=>{ let h = '';
-        if(showDif2){
-          h += '<th class="dif-col dif2-col no-print" title="'+escAttr(t('dif2Tip'))+'">'
-                +  '<span class="padrao-vazio"></span>'
-                +  '<span class="dif-tit">'+escAttr(t('difCol'))+'</span>'
-                +  '<span class="dif-nomes">'+tierLabels[ref26]+'<br>x '+escAttr(t('guiaCol'))+'</span></th>';
-        }
         if(showGuia){
           h += '<th class="guia-col grp-det-col no-print" title="'+escAttr(t('guiaTip'))+'">'
                 +  escAttr(t('guiaCol'))
@@ -4792,6 +4789,12 @@ function render(){
                      ? '<span class="tier-pct">'+fmtPct(guiaMargemCol(block))
                        + ' <small class="tier-margem">'+escAttr(t('tierMargem'))+'</small></span>' : '')
                 +  '</th>';
+        }
+        if(showDif2){
+          h += '<th class="dif-col dif2-col no-print" title="'+escAttr(t('dif2Tip'))+'">'
+                +  '<span class="padrao-vazio"></span>'
+                +  '<span class="dif-tit">'+escAttr(t('difCol'))+'</span>'
+                +  '<span class="dif-nomes">'+escAttr(t('guiaCol'))+'<br>x '+tierLabels[ref26]+'</span></th>';
         }
         if(showLiq){
           h += '<th class="liq-col grp-det-col no-print" title="'+escAttr(MODO_CBS ? t('liqTipCbs') : t('liqTip'))+'">'
@@ -4890,13 +4893,6 @@ function render(){
           tds += '<td class="price" data-label="'+t('priceCol')+'">'+fmtBRL(priceForRow(r, block))+'</td>';
         } else {
           const detRow = ()=>{ let h = '';
-          if(showDif2){
-            // Compara os preços líquidos (sem impostos), não os cheios.
-            const gm = guiaLiquido(r, block, guiaDesconto(r, block)), a = precoLiquido(r.cost, block, ref26);
-            const d = (a > 0 && gm > 0) ? a / gm - 1 : null;
-            h += '<td class="dif-col dif2-col no-print'+(d === null ? '' : (d >= 0 ? ' dif-mais' : ' dif-menos'))+'">'
-              +  (d === null ? '—' : (d >= 0 ? '+' : '−') + (Math.abs(d)*100).toLocaleString(state.lang==='en'?'en-US':'pt-BR', {maximumFractionDigits:1}) + '%') + '</td>';
-          }
           if(showGuia){
             // Mesmo formato da coluna padrão: preço, o que entra por fora
             // (+ CBS/IBS ou + IPI) e, embaixo, o valor sem impostos.
@@ -4910,6 +4906,13 @@ function render(){
                         : ((r.ipi > 0) ? '<span class="preco-mais">'+escAttr(t('maisIpi'))+'</span>' : ''))
                 +  (gl !== null ? '<span class="liq-sub">'+escAttr(t(a27 ? 'liqAbrev27' : 'liqAbrev26'))+' '+fmtBRL(gl)+'</span>' : '')
                 +  '</td>';
+          }
+          if(showDif2){
+            // Compara os preços líquidos (sem impostos), não os cheios.
+            const gm = guiaLiquido(r, block, guiaDesconto(r, block)), a = precoLiquido(r.cost, block, ref26);
+            const d = (a > 0 && gm > 0) ? gm / a - 1 : null;
+            h += '<td class="dif-col dif2-col no-print'+(d === null ? '' : (d >= 0 ? ' dif-mais' : ' dif-menos'))+'">'
+              +  (d === null ? '—' : (d >= 0 ? '+' : '−') + (Math.abs(d)*100).toLocaleString(state.lang==='en'?'en-US':'pt-BR', {maximumFractionDigits:1}) + '%') + '</td>';
           }
           if(showLiq){
             h += '<td class="price liq-col no-print" data-label="'+escAttr(t('liqCol'))+'">'
@@ -5047,8 +5050,8 @@ function render(){
       let cTds = (showAdm ? '<td class="adm-col no-print"></td>' : '')
                + '<td class="commission-label" colspan="'+(quote ? 2 : 3)+'">'+t('commissionsLabel')+'</td>';
       const detCom = ()=>{ let h = '';
-      if(showDif2) h += '<td class="commission-value dif-col dif2-col no-print"></td>';
       if(showGuia) h += '<td class="commission-value guia-col no-print">—</td>';
+      if(showDif2) h += '<td class="commission-value dif-col dif2-col no-print"></td>';
       if(showLiq) h += '<td class="commission-value liq-col no-print">—</td>';
         return h; };
       shownTiers.forEach(i=>{
