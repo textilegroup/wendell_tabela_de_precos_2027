@@ -2375,6 +2375,9 @@ let NOMES_OK = false;
 let PADRAO_OK = false;
 // Idem para a coluna "anos" (imposto 2026/2027 de cada coluna de preço).
 let ANOS_OK = false;
+// Idem para "desc_min" (desconto do Preço mínimo; migracao-desconto-minimo.sql).
+// Sem ela, vale o padrão de 15% e o campo do painel fica desligado.
+let DESC_OK = false;
 
 // O prefixo numérico do código define a família do produto (6=Nãotecidas,
 // 7=Tecidas, 8=Malhas). Produtos como "7FB40PAEA" já vieram cadastrados em
@@ -2437,6 +2440,8 @@ function aplicarParamsServidor(raw){
       // Tabela padrão (só Gerencial): a coluna sobre a qual a taxa USD é simulada.
       if('padrao' in row) PADRAO_OK = true;
       DATA.params[key].padrao = (row.padrao === null || row.padrao === undefined) ? null : Number(row.padrao);
+      if('desc_min' in row) DESC_OK = true;
+      DATA.params[key].descMin = (row.desc_min === null || row.desc_min === undefined) ? null : Number(row.desc_min);
     }
   });
   // O olho de cada coluna da Gerencial sai da lista de tabelas do
@@ -2569,6 +2574,7 @@ async function saveCoefficientsToSupabase(versionKey){
              tabelas: roleOf(k) === 'repr' ? (q.tabelas || null) : null,
              updated_at: agora };
     if(PADRAO_OK && roleOf(k) === 'ger') linha.padrao = padraoDe(k);
+    if(DESC_OK && roleOf(k) === 'ger') linha.desc_min = descMinDe(q);
     if(ANOS_OK){
       linha.anos = q.margins.map((_,i)=>anoDe(q, i));
       if(!MODO_CBS){ linha.cbs = (q.cbs === undefined ? null : q.cbs); linha.ibs = (q.ibs === undefined ? null : q.ibs); }
@@ -2712,7 +2718,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre a coluna padrão para formar o Preço mínimo (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2847,7 +2853,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", descMinLbl:"Minimum price discount %", descMinTip:"Discount on the default column that gives the Minimum price (default 15%). Save and publish like the other coefficients.", descMinSemBanco:"migracao-desconto-minimo.sql is not applied yet; 15% applies until then.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -3097,6 +3103,11 @@ async function setPadrao(i){
     showAdminMsg(t('padraoErro'), false);
   }
 }
+// Desconto do Preço mínimo sobre a coluna padrão (campo do painel; padrão 15%).
+function descMinDe(q){
+  const v = q ? Number(q.descMin) : NaN;
+  return (q && q.descMin !== null && q.descMin !== undefined && !isNaN(v) && v >= 0 && v < 1) ? v : DESCONTO_MAX_REPR;
+}
 function normalizaNomes(q){
   if(!q || !Array.isArray(q.margins)) return;
   const n = q.margins.length;
@@ -3111,7 +3122,7 @@ function guiaDesconto(r, block){
   const ip = (block && Number.isInteger(block.padrao)) ? block.padrao : 0;
   const base = r.prices ? r.prices[ip] : null;
   if(base === null || base === undefined) return { price:null, margin:null };
-  const price = base * (1 - DESCONTO_MAX_REPR);
+  const price = base * (1 - descMinDe(block));
   const margin = (r.cost === null || r.cost === undefined) ? null
     : marginFromPrice(r.cost, taxaDe(block, ip), price, block.commissions[ip]);
   return { price, margin };
@@ -3124,7 +3135,7 @@ function guiaMargemCol(block){
   const tx = taxaDe(block, ip), c = Number(block.commissions[ip]) || 0;
   const pr = computePrice(1, tx, Number(block.margins[ip]) || 0, c);
   if(pr === null) return null;
-  return marginFromPrice(1, tx, pr * (1 - DESCONTO_MAX_REPR), c);
+  return marginFromPrice(1, tx, pr * (1 - descMinDe(block)), c);
 }
 // Valor sem impostos do Preço mínimo: custo × markup só de margem e comissão.
 function guiaLiquido(r, block, g){
@@ -3180,6 +3191,7 @@ function currentBlock(){
     margins: p.margins, commissions: p.commissions,
     nomes: Array.isArray(p.nomes) ? p.nomes : null,
     padrao: padraoDe(key),
+    descMin: descMinDe(p),
     podePadrao: MODO_GER && roleOf(key) === 'ger',
     // Número de cada coluna (o Representante pode ver, p.ex., Tabelas 1, 2 e 4)
     tabelas: (roleOf(key) === 'repr' && Array.isArray(p.tabelas) && p.tabelas.length === p.margins.length)
@@ -3378,7 +3390,14 @@ function renderCoefPanel(){
   // ICMS e PIS/COFINS são os mesmos para toda a versão: ficam numa faixa
   // acima da tabela, e não em uma coluna lateral (economiza largura).
   const side = document.getElementById('coefSide');
-  side.innerHTML =
+  // Desconto do Preço mínimo (sobre a coluna padrão). Só na Gerencial.
+  const descCampo = roleOf(key) === 'ger'
+    ? '<label class="coef-top-field coef-desc-min" title="'+escAttr(DESC_OK ? t('descMinTip') : t('descMinSemBanco'))+'">'
+      + '<span>'+escAttr(t('descMinLbl'))+'</span>'
+      + '<input type="text" inputmode="decimal" class="coef-in-side" data-field="descMin"'
+      + ' value="'+escAttr(pctInput(descMinDe(p)))+'"'+(DESC_OK ? '' : ' disabled')+'> </label>'
+    : '';
+  side.innerHTML = descCampo +
     '<span class="coef-top-note">' + escAttr(t('coefQuemVe')(
         vis.map((v,i)=>v ? i+1 : 0).filter(Boolean),
         vis.map((v,i)=>v ? 0 : i+1).filter(Boolean))) + '</span>' +
@@ -3470,7 +3489,9 @@ function onCoefChange(e){
     COEF_PEND = { key: key, params: JSON.parse(JSON.stringify(DATA.params[key])) };
   }
   const p = COEF_PEND.params;
-  if(field === 'icms' || field === 'pis'){
+  if(field === 'descMin'){
+    p.descMin = Math.min(0.99, Math.max(0, raw/100));
+  } else if(field === 'icms' || field === 'pis'){
     p[field] = raw/100;
   } else if(field === 'pis26'){
     if(MODO_CBS) p.pis2026 = raw/100; else p.pis = raw/100;
@@ -4394,7 +4415,7 @@ function focoFicha(row, block){
     const g = guiaDesconto(row, block);
     return '<div class="foco-tier foco-guia" title="'+escAttr(t('guiaTip'))+'"><span class="ft-l">'
          +  '<span class="ft-name">'+escAttr(t('guiaCol'))+'</span>'
-         +  '<span class="ft-sub"><span class="ft-tag">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(fmtPct(DESCONTO_MAX_REPR)))+'</span>'
+         +  '<span class="ft-sub"><span class="ft-tag">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(fmtPct(descMinDe(block))))+'</span>'
          +  (g.margin !== null ? '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(g.margin)+'</span>' : '')
          +  fDif(guiaLiquido(row, block, g))
          +  '</span></span><span class="ft-sep" aria-hidden="true"></span>'
@@ -4724,7 +4745,7 @@ function render(){
   // orçamento nem no PDF).
   const showGuia = detAvail && !block.isLegacy;
   const showDif2 = showGuia && ref26 >= 0;
-  const guiaPct = fmtPct(DESCONTO_MAX_REPR);
+  const guiaPct = fmtPct(descMinDe(block));
   // Preço líquido: o "Preço" (1ª coluna) sem impostos, só custo + margem +
   // comissão. Atual: tira ICMS e PIS/COFINS. CBS 2027: tira só o ICMS
   // (CBS/IBS já ficam fora do preço). Só Gerencial, fora do orçamento/PDF.
