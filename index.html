@@ -493,8 +493,15 @@ th.liq-col .tier-pct{color:var(--s4);}
 td.liq-col{white-space:nowrap; color:var(--s4); font-weight:600;
   background:color-mix(in srgb, var(--s4) 6%, transparent);}
 td.guia-col .guia-m{display:inline; margin-left:6px; font-size:10px; font-weight:500; opacity:.85;}
-.foco-tier.foco-guia{background:color-mix(in srgb, var(--s1) 7%, transparent); border-top:1px dashed var(--s1);}
-.foco-tier.foco-guia .ft-name, .foco-tier.foco-guia .ft-price, .foco-tier.foco-guia .ft-tag{color:var(--s1); font-style:italic;}
+/* Modo foco com as cores da tabela geral: faixa à esquerda na cor da
+   sessão e fundo leve. Padrão dourado, Preço mínimo azul, 2026 amarelo. */
+.foco-tier.foco-padrao{background:color-mix(in srgb, var(--s2) 8%, var(--card)); box-shadow:inset 4px 0 0 var(--s2);}
+.foco-tier.foco-guia{background:color-mix(in srgb, var(--s3) 9%, var(--card)); box-shadow:inset 4px 0 0 var(--s3);}
+.foco-tier.foco-guia .ft-name{color:var(--s1);}
+.foco-tier.foco-ano26{background:color-mix(in srgb, #F2C200 12%, var(--card)); box-shadow:inset 4px 0 0 #F2C200;}
+.ft-sub .ft-dif{font-weight:700;}
+.ft-sub .ft-dif.dif-mais{color:var(--s4);}
+.ft-sub .ft-dif.dif-menos{color:var(--s1);}
 /* Coluna de fotos da tabela: miniatura do modo foco, menor. */
 .price-table th.foto-col, .price-table td.foto-cell{width:1%; padding-left:4px; padding-right:4px; text-align:center;}
 td.foto-cell button.foco-thumb, td.foto-cell .foco-thumb-vazio{width:34px; height:34px; margin:0 auto;}
@@ -1877,9 +1884,12 @@ button.foto-fechar:hover{background:var(--wine); border-color:var(--wine);}
 
 .foco-cost{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
-  padding:11px 18px; background:var(--sunk); border-top:1px solid var(--line);
+  padding:11px 18px; background:color-mix(in srgb, #2E9E5B 10%, var(--card)); border-top:1px solid var(--line);
+  box-shadow:inset 4px 0 0 #2E9E5B;
+}
+.foco-cost{
   font-size:16.5px; font-weight:700; letter-spacing:.06em;
-  text-transform:uppercase; color:var(--cost-ink);
+  text-transform:uppercase; color:#1F7A44;
 }
 .foco-cost b{font-family:"Archivo Narrow",Archivo,Arial,sans-serif;
   font-size:27px; font-weight:800; letter-spacing:0; text-transform:none; color:var(--ink);
@@ -4362,29 +4372,52 @@ function focoFicha(row, block){
 
   // As tabelas disponíveis, uma por linha e em corpo grande. A comissão
   // acompanha cada tabela nos dois módulos; a margem, só no Gerencial.
+  // Mesma disposição e cores da tabela geral: o Preço mínimo entra no meio,
+  // antes da 1ª coluna 2026 (se a padrão já for 2026, logo depois dela), e
+  // os preços 2027 e o mínimo mostram quanto ficam acima (+) ou abaixo (−)
+  // do 2026, sobre os líquidos.
+  let f26 = -1;
+  if(block.anos) block.margins.forEach((_,i)=>{ if(f26 < 0 && block.anos[i] === 2026) f26 = i; });
+  const fPad = Number.isInteger(block.padrao) ? block.padrao : 0;
+  const fGuiaPos = f26 < 0 ? block.margins.length : (f26 === fPad ? f26 + 1 : f26);
+  const fLiq26 = (isGer && !block.isLegacy && f26 >= 0) ? precoLiquido(row.cost, block, f26) : null;
+  const fDif = liq => {
+    if(!(fLiq26 > 0) || !(liq > 0)) return '';
+    const d = liq / fLiq26 - 1;
+    return '<span class="ft-tag ft-dif '+(d >= 0 ? 'dif-mais' : 'dif-menos')+'">'
+      + (d >= 0 ? '+' : '−') + (Math.abs(d)*100).toLocaleString(state.lang==='en'?'en-US':'pt-BR', {maximumFractionDigits:1})
+      + '% x ' + tabNome(block, f26) + '</span>';
+  };
+  const fGuia = ()=>{
+    if(!(isGer && !block.isLegacy)) return '';
+    const g = guiaDesconto(row, block);
+    return '<div class="foco-tier foco-guia" title="'+escAttr(t('guiaTip'))+'"><span class="ft-l">'
+         +  '<span class="ft-name">'+escAttr(t('guiaCol'))+'</span>'
+         +  '<span class="ft-sub"><span class="ft-tag">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(fmtPct(DESCONTO_MAX_REPR)))+'</span>'
+         +  (g.margin !== null ? '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(g.margin)+'</span>' : '')
+         +  fDif(guiaLiquido(row, block, g))
+         +  '</span></span><span class="ft-sep" aria-hidden="true"></span>'
+         +  '<span class="ft-price">'+fmtBRL(g.price)+'</span></div>';
+  };
   block.margins.forEach((m,i)=>{
+    if(i === fGuiaPos) html += fGuia();
     const c = block.commissions[i];
     let sub = (c!==null && c!==undefined)
       ? '<span class="ft-tag">'+t('focoComm')+' '+fmtPct(c)+'</span>' : '';
     if(isGer && m !== null && m !== undefined){
       sub += '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(m)+'</span>';
     }
-    html += '<div class="foco-tier"><span class="ft-l">'
+    const e26 = !!(block.anos && block.anos[i] === 2026);
+    if(!e26) sub += fDif(precoLiquido(row.cost, block, i));
+    const cls = (isGer && block.podePadrao && i === block.padrao) ? ' foco-padrao' : (isGer && e26 ? ' foco-ano26' : '');
+    html += '<div class="foco-tier'+cls+'"><span class="ft-l">'
          +  '<span class="ft-name">'+tabNome(block, i)+'</span>'
          +  (sub ? '<span class="ft-sub">'+sub+'</span>' : '')
          +  '</span><span class="ft-sep" aria-hidden="true"></span>'
          +  '<span class="ft-price">'+fmtBRL(row.prices[i])
          +  (i === block.padrao ? tagUsd(row.prices[i], row) : '')+'</span></div>';
   });
-  if(isGer && !block.isLegacy){
-    const g = guiaDesconto(row, block);
-    html += '<div class="foco-tier foco-guia" title="'+escAttr(t('guiaTip'))+'"><span class="ft-l">'
-         +  '<span class="ft-name">'+escAttr(t('guiaCol'))+'</span>'
-         +  '<span class="ft-sub"><span class="ft-tag">'+t('guiaSub')(tabNome(block, block.padrao || 0), escAttr(fmtPct(DESCONTO_MAX_REPR)))+'</span>'
-         +  (g.margin !== null ? '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(g.margin)+'</span>' : '')
-         +  '</span></span><span class="ft-sep" aria-hidden="true"></span>'
-         +  '<span class="ft-price">'+fmtBRL(g.price)+'</span></div>';
-  }
+  if(fGuiaPos >= block.margins.length) html += fGuia();
 
   // Custo e simulação são do módulo Gerencial. No Representante a ficha
   // termina nas tabelas — o custo não chega nem ao navegador dele.
