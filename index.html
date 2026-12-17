@@ -2695,7 +2695,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o preço 2026 fica acima (+) ou abaixo (−) do Preço mínimo", difTip:"Quanto o preço padrão fica acima (+) ou abaixo (−) da coluna ao lado",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o preço líquido 2026 fica acima (+) ou abaixo (−) do líquido do Preço mínimo", difTip:"Quanto o preço líquido padrão fica acima (+) ou abaixo (−) do líquido da coluna ao lado",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2830,7 +2830,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o preço 2026 fica acima (+) ou abaixo (−) do Preço mínimo", difTip:"Quanto o preço padrão fica acima (+) ou abaixo (−) da coluna ao lado",
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o preço líquido 2026 fica acima (+) ou abaixo (−) do líquido do Preço mínimo", difTip:"Quanto o preço líquido padrão fica acima (+) ou abaixo (−) do líquido da coluna ao lado",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -4891,7 +4891,8 @@ function render(){
         } else {
           const detRow = ()=>{ let h = '';
           if(showDif2){
-            const gm = guiaDesconto(r, block).price, a = r.prices[ref26];
+            // Compara os preços líquidos (sem impostos), não os cheios.
+            const gm = guiaLiquido(r, block, guiaDesconto(r, block)), a = precoLiquido(r.cost, block, ref26);
             const d = (a > 0 && gm > 0) ? a / gm - 1 : null;
             h += '<td class="dif-col dif2-col no-print'+(d === null ? '' : (d >= 0 ? ' dif-mais' : ' dif-menos'))+'">'
               +  (d === null ? '—' : (d >= 0 ? '+' : '−') + (Math.abs(d)*100).toLocaleString(state.lang==='en'?'en-US':'pt-BR', {maximumFractionDigits:1}) + '%') + '</td>';
@@ -4939,7 +4940,8 @@ function render(){
                        + escAttr(t(block.anos && block.anos[i] === 2027 ? 'liqAbrev27' : 'liqAbrev26')) + ' ' + fmtBRL(precoLiquido(r.cost, block, i)) + '</span>'
                      : '')+'</td>';
             if(showDif && i === difIp){
-              const a = r.prices[difIp], b = r.prices[difRef];
+              // Compara os preços líquidos (sem impostos), não os cheios.
+              const a = precoLiquido(r.cost, block, difIp), b = precoLiquido(r.cost, block, difRef);
               const d = (a > 0 && b > 0) ? a / b - 1 : null;
               tds += '<td class="dif-col no-print'+(d === null ? '' : (d >= 0 ? ' dif-mais' : ' dif-menos'))+'">'
                   +  (d === null ? '—' : (d >= 0 ? '+' : '−') + (Math.abs(d)*100).toLocaleString(state.lang==='en'?'en-US':'pt-BR', {maximumFractionDigits:1}) + '%') + '</td>';
