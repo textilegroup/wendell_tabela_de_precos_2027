@@ -636,10 +636,8 @@ table.price-table{
 .price-table tbody td.sim-margin,
 .price-table tbody td.sim-out{font-weight:700;}
 .price-table tbody td.cost-col{font-weight:600;}
-/* Zebra discreta: um véu de tinta, não uma barra. */
-.price-table tbody tr:nth-child(even) td{
-  background:color-mix(in srgb, var(--ink) 2.5%, transparent);
-}
+/* Sem zebra na tela: as cores que mandam são as das colunas; as linhas
+   finas entre os itens continuam marcando cada linha. */
 .price-table tbody tr:hover td{background:color-mix(in srgb, var(--wine) 5%, transparent);}
 
 /* Comissões abaixo dos produtos, na própria tabela, respeitando as colunas */
