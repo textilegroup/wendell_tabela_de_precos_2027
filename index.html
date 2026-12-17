@@ -5077,7 +5077,7 @@ function render(){
             h += '<td class="price guia-col no-print" data-label="'+escAttr(t('guiaCol'))+'"'
                 +  ' title="'+escAttr(t('guiaTip'))+'">'+fmtBRL(g.price)
                 +  (a27 ? '<span class="preco-mais">'+escAttr(t('maisCbs'))+'</span>'
-                        : ((r.ipi > 0) ? '<span class="preco-mais">'+escAttr(t('maisIpi'))+'</span>' : ''))
+                        : '')   // "+ IPI" retirado a pedido (17/12)
                 +  (gl !== null ? '<span class="liq-sub">'+escAttr(t(a27 ? 'liqAbrev27' : 'liqAbrev26'))+' '+fmtBRL(gl)+'</span>' : '')
                 +  '</td>';
           }
@@ -5108,7 +5108,7 @@ function render(){
                 // O que ainda entra por fora: 2027 = CBS/IBS; 2026 = IPI (se houver).
                 +  (block.anos && block.anos[i] === 2027
                      ? '<span class="preco-mais">'+escAttr(t('maisCbs'))+'</span>'
-                     : ((r.ipi > 0) ? '<span class="preco-mais">'+escAttr(t('maisIpi'))+'</span>' : ''))
+                     : '')   // "+ IPI" retirado a pedido (17/12)
                 // Taxa USD simulada só na coluna da tabela padrão.
                 +  (i === block.padrao ? tagUsd(r.prices[i], r) : '')
                 // Preço líquido (sem impostos) desta coluna, discreto embaixo.
