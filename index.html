@@ -1991,18 +1991,23 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
 .price-table th.dif-col, .price-table td.dif-col,
 .price-table th.guia-col, .price-table td.guia-col{background:var(--card) !important;}
 .price-table th.guia-col, .price-table td.guia-col{border-left:1px solid var(--line-2) !important; border-right:1px solid var(--line-2) !important;}
-.price-table th.guia-col, .price-table th.dif2-col{box-shadow:none !important; position:relative;}
-.price-table th.guia-col::before, .price-table th.dif2-col::before{
-  content:""; position:absolute; left:0; right:0; top:0; height:6px;
-  border:1.5px solid var(--wine); box-sizing:border-box; pointer-events:none;}
+.price-table th.guia-col, .price-table th.dif2-col, .price-table th.cost-col{box-shadow:none !important; position:relative;}
+/* Barra "branca": só contorno, com a mesma espessura (4px) da barra cheia e
+   contínua sobre as colunas da sessão (Preço mínimo + Dif dele). */
+.price-table th.guia-col::before, .price-table th.dif2-col::before, .price-table th.cost-col::before{
+  content:""; position:absolute; left:-1px; right:-1px; top:0; height:4px;
+  border:1.5px solid var(--wine); box-sizing:border-box; pointer-events:none; background:var(--card);}
+.price-table th.dif2-col::before{left:-3px; border-left:0;}
 th.dif-col .dif-tit, th.dif2-col .dif-tit{color:var(--wine);}
 .padrao-btn.on{border-color:var(--wine); background:var(--wine); color:#fff;}
 .foco-tier.foco-padrao, .foco-tier.foco-ano26{background:color-mix(in srgb, var(--wine) 7%, var(--card)); box-shadow:inset 4px 0 0 var(--wine);}
 .foco-tier.foco-guia{background:var(--card); box-shadow:none; position:relative; border-top:1px solid var(--line-2);}
-.foco-tier.foco-guia::before{content:""; position:absolute; left:0; top:0; bottom:0; width:6px;
+.foco-cost{box-shadow:none !important; position:relative;}
+.foco-cost::before,
+.foco-tier.foco-guia::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px;
   border:1.5px solid var(--wine); box-sizing:border-box; pointer-events:none;}
 @media print{
-  .price-table th.guia-col::before, .price-table th.dif2-col::before{display:none;}
+  .price-table th.guia-col::before, .price-table th.dif2-col::before, .price-table th.cost-col::before{display:none;}
 }
 /* Painel de coeficientes: botões e destaques no vermelho Wendell (no
    lugar do dourado). */
