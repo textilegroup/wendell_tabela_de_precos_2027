@@ -544,7 +544,7 @@ html.modo-cbs header.wgi-header, html.modo-cbs footer.hub-footer,
 html.modo-cbs #viewModeField, html.modo-cbs #cmpField, html.modo-cbs #modoFab{display:none !important;}
 /* Troca de modo: botão redondo fixo no canto inferior direito, sempre à
    vista. Na tabela mostra o ícone do foco; no foco, o da tabela. */
-#viewModeField[hidden]{display:none !important;}
+#viewModeField[hidden], #cmpField[hidden]{display:none !important;}
 #modoFab{
   position:fixed; right:22px; bottom:22px; z-index:400;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
@@ -2168,9 +2168,10 @@ th.dif-col .dif-tit, th.dif2-col .dif-tit{color:var(--wine);}
           <button data-val="item" id="txt-btn-viewItem">Modo foco</button>
         </div>
       </div>
-      <!-- Tributação 2027 (CBS/IBS): abre ao lado uma segunda tabela, com
-           markup, coeficientes e simulação próprios, para comparar. -->
-      <div class="field" id="cmpField">
+      <!-- Tributação 2027 (CBS/IBS): escolha retirada a pedido (17/12). A
+           página fica só em Impostos 2026; o 2027 é simulado pelas colunas
+           de coeficientes. O código do quadro lado a lado continua, sem uso. -->
+      <div class="field" id="cmpField" hidden>
         <span class="field-label" id="txt-cmpLabel">Tributação 2027</span>
         <div class="segmented" id="cmpSeg">
           <button data-val="pis" class="active" id="txt-btn-cmpPis">IMPOSTOS 2026</button>
