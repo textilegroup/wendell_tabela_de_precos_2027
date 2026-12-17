@@ -496,6 +496,7 @@ td.guia-col .guia-m{display:inline; margin-left:6px; font-size:10px; font-weight
 .foco-tier.foco-guia .ft-name{color:var(--s1);}
 .foco-tier.foco-ano26{background:color-mix(in srgb, #F2C200 12%, var(--card)); box-shadow:inset 4px 0 0 #F2C200;}
 .ft-sub .ft-dif{font-weight:700;}
+.ft-price .ft-liq{display:block; margin-top:3px; font-size:15px; font-weight:600; color:var(--ink-2); letter-spacing:0;}
 .ft-sub .ft-dif.dif-mais{color:var(--s4);}
 .ft-sub .ft-dif.dif-menos{color:var(--s1);}
 /* Coluna de fotos da tabela: miniatura do modo foco, menor. */
@@ -4385,6 +4386,9 @@ function focoFicha(row, block){
       + (d >= 0 ? '+' : '−') + (Math.abs(d)*100).toLocaleString(state.lang==='en'?'en-US':'pt-BR', {maximumFractionDigits:1})
       + '% x ' + tabNome(block, f26) + '</span>';
   };
+  // Líquido de cada preço, embaixo do valor (só Gerencial): é ele que entra na comparação.
+  const fLiqTxt = (liq, i) => (isGer && !block.isLegacy && liq !== null && liq !== undefined)
+    ? '<span class="ft-liq">'+escAttr(t(block.anos && block.anos[i] === 2027 ? 'liqAbrev27' : 'liqAbrev26'))+' '+fmtBRL(liq)+'</span>' : '';
   const fGuia = ()=>{
     if(!(isGer && !block.isLegacy)) return '';
     const g = guiaDesconto(row, block);
@@ -4394,7 +4398,7 @@ function focoFicha(row, block){
          +  (g.margin !== null ? '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(g.margin)+'</span>' : '')
          +  fDif(guiaLiquido(row, block, g))
          +  '</span></span><span class="ft-sep" aria-hidden="true"></span>'
-         +  '<span class="ft-price">'+fmtBRL(g.price)+'</span></div>';
+         +  '<span class="ft-price">'+fmtBRL(g.price)+fLiqTxt(guiaLiquido(row, block, g), fPad)+'</span></div>';
   };
   block.margins.forEach((m,i)=>{
     if(i === fGuiaPos) html += fGuia();
@@ -4412,7 +4416,8 @@ function focoFicha(row, block){
          +  (sub ? '<span class="ft-sub">'+sub+'</span>' : '')
          +  '</span><span class="ft-sep" aria-hidden="true"></span>'
          +  '<span class="ft-price">'+fmtBRL(row.prices[i])
-         +  (i === block.padrao ? tagUsd(row.prices[i], row) : '')+'</span></div>';
+         +  (i === block.padrao ? tagUsd(row.prices[i], row) : '')
+         +  fLiqTxt(precoLiquido(row.cost, block, i), i)+'</span></div>';
   });
   if(fGuiaPos >= block.margins.length) html += fGuia();
 
