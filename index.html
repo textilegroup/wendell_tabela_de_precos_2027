@@ -2783,7 +2783,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", fabTabela:"Tabela", fabFoco:"Foco", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre a coluna padrão para formar o Preço mínimo (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", fabTabela:"Tabela", fabFoco:"Foco", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre o líquido da coluna padrão para formar o Preço mínimo; o preço é remontado com os impostos da coluna (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -3189,9 +3189,18 @@ function guiaDesconto(r, block){
   const ip = (block && Number.isInteger(block.padrao)) ? block.padrao : 0;
   const base = r.prices ? r.prices[ip] : null;
   if(base === null || base === undefined) return { price:null, margin:null };
-  const price = base * (1 - descMinDe(block));
-  const margin = (r.cost === null || r.cost === undefined) ? null
-    : marginFromPrice(r.cost, taxaDe(block, ip), price, block.commissions[ip]);
+  // O desconto vale sobre o LÍQUIDO da coluna padrão (custo + margem +
+  // comissão, sem impostos); o preço é remontado com os impostos (2026 ou
+  // 2027) da coluna padrão. Sem custo, cai no desconto sobre o preço cheio.
+  const d = descMinDe(block);
+  if(r.cost === null || r.cost === undefined || !(r.cost > 0)){
+    return { price: base * (1 - d), margin: null };
+  }
+  const c = Number(block.commissions[ip]) || 0;
+  const liq = precoLiquido(r.cost, block, ip);
+  if(liq === null) return { price: base * (1 - d), margin: null };
+  const margin = 1 - c - r.cost / (liq * (1 - d));
+  const price = computePrice(r.cost, taxaDe(block, ip), margin, c);
   return { price, margin };
 }
 // Margem do Preço mínimo (igual para todos os itens: desconto fixo sobre o
@@ -3200,9 +3209,9 @@ function guiaMargemCol(block){
   if(!block || !Array.isArray(block.margins) || !block.margins.length) return null;
   const ip = Number.isInteger(block.padrao) ? block.padrao : 0;
   const tx = taxaDe(block, ip), c = Number(block.commissions[ip]) || 0;
-  const pr = computePrice(1, tx, Number(block.margins[ip]) || 0, c);
-  if(pr === null) return null;
-  return marginFromPrice(1, tx, pr * (1 - descMinDe(block)), c);
+  const liq = precoLiquido(1, block, ip);
+  if(liq === null) return null;
+  return 1 - c - 1 / (liq * (1 - descMinDe(block)));
 }
 // Valor sem impostos do Preço mínimo: custo × markup só de margem e comissão.
 function guiaLiquido(r, block, g){
