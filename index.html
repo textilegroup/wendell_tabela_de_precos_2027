@@ -1977,6 +1977,33 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
 @media print{
   .foco-modal{display:none !important;}
 }
+
+/* ===== Cores das colunas (tabela e foco): só o vermelho Wendell, alternando
+   barra do topo preenchida e barra só com contorno a cada sessão.
+   Padrão: barra cheia + fundo vermelho leve. Dif: mesmo topo, fundo branco.
+   Preço mínimo: barra em contorno, fundo branco. Dif do mínimo: idem.
+   Antigo 2026: barra cheia + fundo vermelho leve. COGS: topo preto. ===== */
+.price-table th.th-padrao,
+.price-table th.th-ano26,
+.price-table th.dif-col:not(.dif2-col){box-shadow:inset 0 4px 0 var(--wine) !important;}
+.price-table th.th-padrao, .price-table td.td-padrao,
+.price-table th.th-ano26, .price-table td.td-ano26{background:color-mix(in srgb, var(--wine) 7%, var(--card)) !important;}
+.price-table th.dif-col, .price-table td.dif-col,
+.price-table th.guia-col, .price-table td.guia-col{background:var(--card) !important;}
+.price-table th.guia-col, .price-table td.guia-col{border-left:1px solid var(--line-2) !important; border-right:1px solid var(--line-2) !important;}
+.price-table th.guia-col, .price-table th.dif2-col{box-shadow:none !important; position:relative;}
+.price-table th.guia-col::before, .price-table th.dif2-col::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:6px;
+  border:1.5px solid var(--wine); box-sizing:border-box; pointer-events:none;}
+th.dif-col .dif-tit, th.dif2-col .dif-tit{color:var(--wine);}
+.padrao-btn.on{border-color:var(--wine); background:var(--wine); color:#fff;}
+.foco-tier.foco-padrao, .foco-tier.foco-ano26{background:color-mix(in srgb, var(--wine) 7%, var(--card)); box-shadow:inset 4px 0 0 var(--wine);}
+.foco-tier.foco-guia{background:var(--card); box-shadow:none; position:relative; border-top:1px solid var(--line-2);}
+.foco-tier.foco-guia::before{content:""; position:absolute; left:0; top:0; bottom:0; width:6px;
+  border:1.5px solid var(--wine); box-sizing:border-box; pointer-events:none;}
+@media print{
+  .price-table th.guia-col::before, .price-table th.dif2-col::before{display:none;}
+}
 </style>
 </head>
 <body>
@@ -5049,7 +5076,7 @@ function render(){
             // linha, e a linha de comissões do rodapé fica escondida.
             const ci = block.commissions[i];
             const cTxt = (ci !== null && ci !== undefined) ? fmtPct(ci) : '';
-            tds += '<td class="price pick-cell'+(on?' picked':'')+((ano26(i) && !(block.podePadrao && i === block.padrao)) ? ' td-ano26' : '')+'"'
+            tds += '<td class="price pick-cell'+(on?' picked':'')+((ano26(i) && !(block.podePadrao && i === block.padrao)) ? ' td-ano26' : '')+((showMarginPct && block.podePadrao && i === block.padrao) ? ' td-padrao' : '')+'"'
                 +  ' data-code="'+escAttr(r.code)+'" data-col="'+i+'"'
                 +  ' data-comm="'+escAttr(cTxt)+'"'
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
