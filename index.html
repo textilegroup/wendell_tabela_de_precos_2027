@@ -414,17 +414,13 @@ table.coef-table input:focus{outline:2px solid var(--s2); outline-offset:-1px;}
 td.coef-yellow{background:var(--edit-bg-ok);}
 td.coef-yellow input{background:var(--edit-bg-ok);}
 td.coef-readonly{background:var(--sunk); color:var(--ink-2); font-weight:600;}
-/* Linhas por sessão, iguais em todas as colunas: impostos em rosa,
-   comissão em branco, margem em verde; markup e fator ficam cinza. */
-:root{--coef-imp:color-mix(in srgb, #E0457B 11%, var(--card));}
-table.coef-table tr.coef-imposto > td,
-table.coef-table tr.coef-imposto > td input{background:var(--coef-imp);}
-table.coef-table tr.coef-comissao > td,
-table.coef-table tr.coef-comissao > td input{background:var(--card);}
-table.coef-table tr.coef-margem > td,
-table.coef-table tr.coef-margem > td input{background:var(--edit-bg-ok);}
-table.coef-table tr.coef-total > td,
-table.coef-table tr.coef-fator > td{background:var(--sunk);}
+/* Corpo todo branco; as sessões (impostos, comissão, margem, markup e
+   fator) ficam separadas por um pequeno espaço. */
+table.coef-table tbody th,
+table.coef-table tbody td,
+table.coef-table tbody td input{background:var(--card) !important;}
+table.coef-table tr.coef-gap > td{height:6px; padding:0 !important; border-right:0;
+  background:var(--sunk) !important; border-bottom:1px solid var(--line-2);}
 @media (max-width:560px){
   table.coef-table th, table.coef-table td{padding:4px 2px; font-size:10.5px;}
   table.coef-table thead th{font-size:8.5px;}
@@ -3374,8 +3370,9 @@ function renderCoefPanel(){
   rowComissao += '</tr>'; rowMargem += '</tr>'; rowMarkup += '</tr>'; rowFator += '</tr>'; rowVarTabs += '</tr>';
 
   // "Var. entre preços" só faz sentido com mais de um preço cadastrado.
-  table.innerHTML = cols + thead + '<tbody>' + linhas + rowComissao + rowMargem
-                  + rowMarkup + rowFator + '</tbody>';   // "Var. entre preços" saiu
+  const gap = '<tr class="coef-gap" aria-hidden="true"><td colspan="'+(n+1)+'"></td></tr>';
+  table.innerHTML = cols + thead + '<tbody>' + linhas + gap + rowComissao + gap + rowMargem
+                  + gap + rowMarkup + rowFator + '</tbody>';   // "Var. entre preços" saiu
 
   // ICMS e PIS/COFINS são os mesmos para toda a versão: ficam numa faixa
   // acima da tabela, e não em uma coluna lateral (economiza largura).
