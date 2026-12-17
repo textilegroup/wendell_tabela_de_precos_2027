@@ -1678,6 +1678,7 @@ body.foco-aberto .hub-footer{display:none !important;}
   font-size:14.5px; font-weight:600; letter-spacing:.02em;
   color:rgba(255,255,255,.78); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
+button.foco-voltar[hidden]{display:none !important;}
 button.foco-voltar{
   flex:none; display:flex; align-items:center; gap:7px; cursor:pointer;
   padding:9px 15px 9px 12px; border-radius:9px;
@@ -2260,7 +2261,7 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
           <h3 id="txt-focoTitulo">Modo foco</h3>
           <span class="foco-contexto" id="focoContexto"></span>
         </span>
-        <button class="foco-voltar" type="button" id="focoFecharBtn">
+        <button class="foco-voltar" type="button" id="focoFecharBtn" hidden>
           <svg class="ico" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
           <span class="fv-txt"><span id="txt-focoVoltar">Voltar</span><span class="fv-longo" id="txt-focoVoltarLongo"> p/ tabela completa</span></span>
         </button>
