@@ -925,6 +925,18 @@ button.padrao-btn:hover{border-style:solid; border-color:var(--s2); color:var(--
   transition:border-color .12s ease, color .12s ease;
 }
 .col-pick:hover{border-color:var(--wine-ink); color:var(--wine-ink);}
+.cat-pick{
+  display:inline-block; align-self:center; margin:0;
+  font:inherit; font-size:9px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; white-space:nowrap;
+  border:1px solid var(--line); border-radius:20px;
+  background:transparent; color:var(--ink-2);
+  padding:2px 9px; cursor:pointer; line-height:1.5;
+  transition:border-color .12s ease, color .12s ease;
+}
+.cat-pick:hover{border-color:var(--wine-ink); color:var(--wine-ink);}
+.cat-pick.on{border-color:var(--wine-ink); color:var(--wine-ink);
+  background:color-mix(in srgb, var(--wine) 8%, transparent);}
 .col-pick.on{border-color:var(--wine-ink); color:var(--wine-ink);
   background:color-mix(in srgb, var(--wine) 8%, transparent);}
 
@@ -2790,6 +2802,7 @@ const I18N = {
     colPickAll:"Marcar todos os itens em tela nesta coluna",
     colPickNone:"Limpar todos os itens desta coluna",
     colPickAllShort:"todos", colPickNoneShort:"limpar",
+    catPickAll:"Selecionar todos", catPickNone:"Desmarcar todos", catPickAllTip:"Marcar todos os itens desta sessão (na coluna padrão)", catPickNoneTip:"Desmarcar os itens desta sessão",
     padraoOn:"Padrão", padraoSet:"Tornar padrão", padraoTip:"Adotar esta coluna como tabela padrão (a taxa USD/BRL é simulada só nela)", padraoOnTip:"Tabela padrão: a taxa USD/BRL é simulada só nesta coluna", padraoErro:"Não foi possível gravar a tabela padrão.",
     selectedSuffix:"selecionados",
     theme:"Tema", sair:"Sair", sairTip:"Encerrar a sessão da Central de Acesso",
@@ -2924,6 +2937,7 @@ const I18N = {
     colPickAll:"Select every item on screen in this column",
     colPickNone:"Clear every item in this column",
     colPickAllShort:"all", colPickNoneShort:"clear",
+    catPickAll:"Select all", catPickNone:"Clear all", catPickAllTip:"Select every item in this section (default column)", catPickNoneTip:"Clear the items of this section",
     padraoOn:"Default", padraoSet:"Make default", padraoTip:"Adopt this column as the default table (the USD/BRL rate is simulated only on it)", padraoOnTip:"Default table: the USD/BRL rate is simulated only on this column", padraoErro:"Could not save the default table.",
     selectedSuffix:"selected",
     theme:"Theme", sair:"Sign out", sairTip:"End the Central de Acesso session",
@@ -4826,7 +4840,30 @@ function render(){
 
       const heading = document.createElement('div');
       heading.className = 'cat-heading';
-      heading.innerHTML = '<h2>'+catLabel(catName)+'</h2><span class="cat-count">'+catRows.length+' '+t('itemsSuffix')+'</span>';
+      // "Selecionar todos" ao lado do nome da sessão: marca todos os itens
+      // desta sessão na coluna padrão (de novo, desmarca).
+      const podeSel = !quote && !state.quoteMode && !state.tableMode && catRows.length > 0;
+      const selCol = String(Number.isInteger(block.padrao) ? block.padrao : 0);
+      const selCodes = catRows.map(r=>r.code);
+      const selCheio = podeSel && selCodes.every(c => state.selRows[c] && rowColOf(c, block) === selCol);
+      heading.innerHTML = '<h2>'+catLabel(catName)+'</h2>'
+        + (podeSel ? '<button class="cat-pick no-print'+(selCheio?' on':'')+'" type="button"'
+            + ' title="'+escAttr(selCheio ? t('catPickNoneTip') : t('catPickAllTip'))+'">'
+            + escAttr(selCheio ? t('catPickNone') : t('catPickAll')) + '</button>' : '')
+        + '<span class="cat-count">'+catRows.length+' '+t('itemsSuffix')+'</span>';
+      if(podeSel){
+        heading.querySelector('button.cat-pick').addEventListener('click', (ev)=>{
+          ev.stopPropagation();
+          const cheio = selCodes.every(c => state.selRows[c] && rowColOf(c, block) === selCol);
+          selCodes.forEach(c=>{
+            if(cheio){ delete state.selRows[c]; delete state.rowCol[c]; }
+            else { state.selRows[c] = true; state.rowCol[c] = selCol; }
+          });
+          const colLabel = (quoteColOptions(block).find(o=>o.value === selCol)||{}).label || '';
+          toastColumn(selCodes.length, colLabel, cheio);
+          render();
+        });
+      }
       section.appendChild(heading);
 
       const table = document.createElement('table');
@@ -4877,7 +4914,6 @@ function render(){
                         ? '<span class="padrao-btn on no-print" title="'+escAttr(t('padraoOnTip'))+'">★ '+escAttr(t('padraoOn'))+'</span>'
                         : '<span class="padrao-vazio no-print"></span>')
                      : '')
-                +  colPickBtn(i, codigosEmTela, block)
                 +  tierLabels[i]
                 +  ((showMarginPct && block.visivel && block.visivel[i] === false)
                      ? '<svg class="ico tier-oculta no-print" aria-label="'+escAttr(t('tierOcultaTip'))+'"><title>'
