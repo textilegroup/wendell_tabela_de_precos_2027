@@ -856,13 +856,14 @@ td.sim-margin.negative{color:var(--neg);}
 .price-table th.guia-col, .price-table td.guia-col{
   background:color-mix(in srgb, var(--s3) 9%, var(--card)) !important;
 }
-/* COGS: coluna laranja própria, sempre à vista */
+/* COGS: coluna verde própria, sempre à vista; corpo em verde leve */
 .price-table th.cost-col, .price-table td.cost-col{
-  background:color-mix(in srgb, #E07B1F 10%, var(--card)) !important;
+  background:color-mix(in srgb, #2E9E5B 10%, var(--card)) !important;
 }
-.price-table th.cost-col{box-shadow:inset 0 3px 0 #E07B1F !important; color:#B35F10 !important;}
-/* Colunas de preço 2026: faixa cinza clara no topo */
-.price-table th.th-ano26{box-shadow:inset 0 3px 0 color-mix(in srgb, var(--ink-3) 45%, transparent);}
+.price-table th.cost-col{box-shadow:inset 0 3px 0 #2E9E5B !important; color:#1F7A44 !important;}
+/* Colunas de preço 2026 (antigo): tarja preta no topo; corpo em cinza leve */
+.price-table th.th-ano26{box-shadow:inset 0 3px 0 var(--ink);}
+.price-table th.th-ano26, .price-table td.td-ano26{background:color-mix(in srgb, var(--ink) 6%, var(--card));}
 .price-table th.guia-col, .price-table td.guia-col{
   border-left:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
   border-right:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
@@ -4927,7 +4928,7 @@ function render(){
             // linha, e a linha de comissões do rodapé fica escondida.
             const ci = block.commissions[i];
             const cTxt = (ci !== null && ci !== undefined) ? fmtPct(ci) : '';
-            tds += '<td class="price pick-cell'+(on?' picked':'')+'"'
+            tds += '<td class="price pick-cell'+(on?' picked':'')+((ano26(i) && !(block.podePadrao && i === block.padrao)) ? ' td-ano26' : '')+'"'
                 +  ' data-code="'+escAttr(r.code)+'" data-col="'+i+'"'
                 +  ' data-comm="'+escAttr(cTxt)+'"'
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
@@ -5057,7 +5058,7 @@ function render(){
       shownTiers.forEach(i=>{
         if(i === detPos) cTds += detCom();
         const c = block.commissions[i];
-        cTds += '<td class="commission-value" data-label="'+tierLabels[i]+'">'
+        cTds += '<td class="commission-value'+((ano26(i) && !(block.podePadrao && i === block.padrao)) ? ' td-ano26' : '')+'" data-label="'+tierLabels[i]+'">'
              + (c!==null && c!==undefined ? fmtPct(c) : '—') + '</td>';
         if(showDif && i === difIp) cTds += '<td class="commission-value dif-col no-print"></td>';
       });
