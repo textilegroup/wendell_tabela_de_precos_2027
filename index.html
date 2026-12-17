@@ -414,6 +414,17 @@ table.coef-table input:focus{outline:2px solid var(--s2); outline-offset:-1px;}
 td.coef-yellow{background:var(--edit-bg-ok);}
 td.coef-yellow input{background:var(--edit-bg-ok);}
 td.coef-readonly{background:var(--sunk); color:var(--ink-2); font-weight:600;}
+/* Linhas por sessão, iguais em todas as colunas: impostos em rosa,
+   comissão em branco, margem em verde; markup e fator ficam cinza. */
+:root{--coef-imp:color-mix(in srgb, #E0457B 11%, var(--card));}
+table.coef-table tr.coef-imposto > td,
+table.coef-table tr.coef-imposto > td input{background:var(--coef-imp);}
+table.coef-table tr.coef-comissao > td,
+table.coef-table tr.coef-comissao > td input{background:var(--card);}
+table.coef-table tr.coef-margem > td,
+table.coef-table tr.coef-margem > td input{background:var(--edit-bg-ok);}
+table.coef-table tr.coef-total > td,
+table.coef-table tr.coef-fator > td{background:var(--sunk);}
 @media (max-width:560px){
   table.coef-table th, table.coef-table td{padding:4px 2px; font-size:10.5px;}
   table.coef-table thead th{font-size:8.5px;}
@@ -444,7 +455,7 @@ table.coef-table .coef-th{align-items:center; align-content:flex-start;}
 input.coef-nome{height:26px; box-sizing:border-box;}
 .coef-col-tag{display:block; min-height:12px;}
 .coef-padrao-tag{min-height:12px;}
-td.coef-na{color:var(--ink-3); opacity:.6;}
+td.coef-na{color:color-mix(in srgb, var(--ink-3) 60%, transparent);}
 input.coef-nome{
   font:inherit; font-weight:700; font-size:10px; letter-spacing:.06em; text-transform:uppercase;
   width:9.5ch; min-width:0; padding:2px 4px; text-align:center; color:inherit;
@@ -3337,10 +3348,10 @@ function renderCoefPanel(){
     }
     linhas += '</tr>';
   });
-  let rowComissao = '<tr><th>'+t('coefComissao')+' <small>%</small></th>';
-  let rowMargem = '<tr class="coef-sep"><th>'+t('coefMargem')+' <small>%</small></th>';
+  let rowComissao = '<tr class="coef-comissao"><th>'+t('coefComissao')+' <small>%</small></th>';
+  let rowMargem = '<tr class="coef-margem coef-sep"><th>'+t('coefMargem')+' <small>%</small></th>';
   let rowMarkup = '<tr class="coef-total"><th>'+t('coefMarkup')+'</th>';
-  let rowFator = '<tr><th>'+t('coefFator')+'</th>';
+  let rowFator = '<tr class="coef-fator"><th>'+t('coefFator')+'</th>';
   let rowVarTabs = '<tr><th>'+t('coefVartabs')+'</th>';
   for(let i=0;i<n;i++){
     const tot = taxaDe(p, i) + (p.commissions[i]||0) + (p.margins[i]||0);
