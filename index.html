@@ -496,6 +496,7 @@ td.guia-col .guia-m{display:inline; margin-left:6px; font-size:10px; font-weight
 .foco-tier.foco-guia .ft-name{color:var(--ink-2);}
 .foco-tier.foco-ano26{background:color-mix(in srgb, #FFF34D 20%, var(--card)); box-shadow:inset 4px 0 0 #FFE100;}
 .ft-sub .ft-dif{font-weight:700;}
+.ft-price .ft-mais{margin-left:6px; font-size:14px; font-weight:700; color:var(--ink-2); vertical-align:middle;}
 .ft-price .ft-liq{display:block; margin-top:3px; font-size:15px; font-weight:600; color:var(--ink-2); letter-spacing:0;}
 .ft-sub .ft-dif.dif-mais, .ft-sub .ft-dif.dif-menos{color:var(--ink);}  /* sem cor: só o sinal */
 /* Coluna de fotos da tabela: miniatura do modo foco, menor. */
@@ -1129,6 +1130,9 @@ button.grp-btn.is-open{background:transparent; color:var(--g); box-shadow:none;}
 button.grp-btn.is-open:hover{background:color-mix(in srgb, var(--g) 10%, transparent); filter:none;}
 th.sim-group-head.grp-head button.grp-btn.is-open{margin-bottom:6px;}
 /* "Você digita: [O preço | A margem]" */
+.sim-mode-hint{display:block; margin-top:3px; font-size:9.5px; font-weight:700; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--wine-ink); text-align:right;}
+.price-table th.sim-col .sim-mode-hint{text-align:center; margin:3px 0 2px;}
 .sim-mode-cap{display:block; font-size:9px; font-weight:700; letter-spacing:.06em;
   text-transform:uppercase; color:var(--ink-2); margin:0 0 3px;}
 .price-table th.sim-col .sim-mode-switch{display:inline-flex !important; width:auto; flex-direction:row !important;
@@ -2833,7 +2837,7 @@ const I18N = {
     simModeTip:"Alternar entre digitar o preço (e ver a margem) ou digitar a margem (e ver o preço)",
     simImpossible:"markup impossível",
     simClearField:"Limpar este campo",
-    detGroupLabel:"Preço mínimo", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", detOpenTip:"Mostrar a coluna Preço mínimo", detCloseTip:"Ocultar a coluna Preço mínimo",
+    detGroupLabel:"Preço mínimo", grpMostrar:"Mostrar", grpOcultar:"Ocultar", simModeCap:"Você digita:", simHintMargem:"Sistema traz a margem", simHintPreco:"Sistema traz o preço", detOpenTip:"Mostrar a coluna Preço mínimo", detCloseTip:"Ocultar a coluna Preço mínimo",
     simGroupLabel:"Simulação", simGroupOpenTip:"Mostrar as colunas de simulação (preço, comissão e margem)",
     simGroupCloseTip:"Recolher as colunas de simulação", simClear:"Limpar simulação",
     priceCol:"Preço",
@@ -2968,7 +2972,7 @@ const I18N = {
     simModeTip:"Switch between typing the price (and seeing the margin) or typing the margin (and seeing the price)",
     simImpossible:"impossible markup",
     simClearField:"Clear this field",
-    detGroupLabel:"Minimum price", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
+    detGroupLabel:"Minimum price", grpMostrar:"Show", grpOcultar:"Hide", simModeCap:"You type:", simHintMargem:"System returns the margin", simHintPreco:"System returns the price", detOpenTip:"Show the Minimum price, Net price and COGS columns", detCloseTip:"Hide the Minimum price, Net price and COGS columns",
     simGroupLabel:"Simulation", simGroupOpenTip:"Open the simulation columns",
     simGroupCloseTip:"Collapse the simulation columns", simClear:"Clear simulation",
     priceCol:"Price",
@@ -4449,8 +4453,6 @@ function focoFicha(row, block){
     +   '<h2 class="foco-code">'+escAttr(row.code)+'</h2>'
     +   '<span class="foco-chips">'
     +     '<span class="foco-chip">'+focoSwatch(row.color)+escAttr(colorLabel(row.color||'—'))+'</span>'
-    +     '<span class="foco-chip">'+t('ipiCol')+' '
-    +       ((row.ipi!==null && row.ipi!==undefined) ? fmtPct(row.ipi) : '—')+'</span>'
     +     '<span class="foco-chip">ICMS '+icmsTxt+'%</span>'
     +     (row.visivel === false
         ? '<span class="foco-chip alerta">'+escAttr(t('focoHidden'))+'</span>' : '')
@@ -4487,6 +4489,9 @@ function focoFicha(row, block){
   // Líquido de cada preço, embaixo do valor (só Gerencial): é ele que entra na comparação.
   const fLiqTxt = (liq, i) => (isGer && !block.isLegacy && liq !== null && liq !== undefined)
     ? '<span class="ft-liq">'+escAttr(t(block.anos && block.anos[i] === 2027 ? 'liqAbrev27' : 'liqAbrev26'))+' '+fmtBRL(liq)+'</span>' : '';
+  // Preço 2027: "+ CBS/IBS" ao lado do valor (os impostos entram por fora).
+  const fMais = i => (block.anos && block.anos[i] === 2027)
+    ? '<span class="ft-mais">'+escAttr(t('maisCbs'))+'</span>' : '';
   const fGuia = ()=>{
     if(!(isGer && !block.isLegacy)) return '';
     const g = guiaDesconto(row, block);
@@ -4496,7 +4501,7 @@ function focoFicha(row, block){
          +  (g.margin !== null ? '<span class="ft-tag">'+t('focoMargin')+' '+fmtPct(g.margin)+'</span>' : '')
          +  fDif(guiaLiquido(row, block, g))
          +  '</span></span><span class="ft-sep" aria-hidden="true"></span>'
-         +  '<span class="ft-price">'+fmtBRL(g.price)+fLiqTxt(guiaLiquido(row, block, g), fPad)+'</span></div>';
+         +  '<span class="ft-price">'+fmtBRL(g.price)+fMais(fPad)+fLiqTxt(guiaLiquido(row, block, g), fPad)+'</span></div>';
   };
   block.margins.forEach((m,i)=>{
     if(i === fGuiaPos) html += fGuia();
@@ -4513,7 +4518,7 @@ function focoFicha(row, block){
          +  '<span class="ft-name">'+tabNome(block, i)+'</span>'
          +  (sub ? '<span class="ft-sub">'+sub+'</span>' : '')
          +  '</span><span class="ft-sep" aria-hidden="true"></span>'
-         +  '<span class="ft-price">'+fmtBRL(row.prices[i])
+         +  '<span class="ft-price">'+fmtBRL(row.prices[i])+fMais(i)
          +  (i === block.padrao ? tagUsd(row.prices[i], row) : '')
          +  fLiqTxt(precoLiquido(row.cost, block, i), i)+'</span></div>';
   });
@@ -4536,6 +4541,7 @@ function focoFicha(row, block){
       +   '<span><small class="sim-mode-cap" style="display:inline;margin-right:4px">'+escAttr(t('simModeCap'))+'</small>'
       +     '<button class="foco-mode'+(!byMargin?' on':'')+'" type="button" data-code="'+cod+'" data-mode="margemPeloPreco">'+t('simModeMarginFromPrice')+'</button>'
       +     '<button class="foco-mode'+(byMargin?' on':'')+'" type="button" data-code="'+cod+'" data-mode="precoPelaMargem">'+t('simModePriceFromMargin')+'</button>'
+      +     '<small class="sim-mode-hint">'+escAttr(byMargin ? t('simHintPreco') : t('simHintMargem'))+'</small>'
       +   '</span></div>'
       + '<div class="foco-sim-grid">'
       +   '<label class="fs-field"><span>'+(byMargin ? t('simMarginInCol') : t('simPriceCol'))+'</span>'
@@ -5012,6 +5018,7 @@ function render(){
                 +    '<button class="sim-mode-opt'+(!byMargin?' on':'')+'" data-mode="margemPeloPreco">'+t('simModeMarginFromPrice')+'</button>'
                 +    '<button class="sim-mode-opt'+(byMargin?' on':'')+'" data-mode="precoPelaMargem">'+t('simModePriceFromMargin')+'</button>'
                 +  '</span>'
+                +  '<small class="sim-mode-hint">'+escAttr(byMargin ? t('simHintPreco') : t('simHintMargem'))+'</small>'
                 +  '<span class="tier-pct">'+inLabel+'</span></th>';
           // Sem numeração de tabela aqui — é simulação, não uma tabela fixa;
           // só o rótulo do que a coluna representa.
