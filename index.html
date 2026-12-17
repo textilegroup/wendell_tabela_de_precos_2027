@@ -363,7 +363,7 @@ select.input-box{cursor:pointer;}
 .coef-top-field input{
   width:92px; font:inherit; font-size:12.5px; font-weight:700;
   font-family:"Archivo Narrow",Archivo,Arial,sans-serif;
-  background:var(--edit-bg); color:var(--ink);
+  background:var(--card); color:var(--ink);
   border:1px solid var(--line); border-radius:6px;
   padding:5px 6px; text-align:center;
 }
@@ -475,10 +475,10 @@ table.coef-table td.coef-col-oculta input{opacity:.75;}
 /* Coluna-guia do preço mínimo (desconto máximo): vermelho leve e tracejada,
    para não ser confundida com um preço de tabela. A margem vem na mesma
    linha, logo depois do preço, para a linha não dobrar. */
-th.guia-col{color:var(--s1) !important; background:color-mix(in srgb, var(--s1) 9%, var(--sunk)) !important;
+th.guia-col{color:var(--ink) !important; background:color-mix(in srgb, var(--s1) 9%, var(--sunk)) !important;
   border-left:1px dashed var(--s1) !important; border-right:1px dashed var(--s1) !important; cursor:help;
   white-space:nowrap;}
-th.guia-col .tier-pct{color:var(--s1);}
+th.guia-col .tier-pct{color:var(--ink-2);}
 td.guia-col{white-space:nowrap;
   background:color-mix(in srgb, var(--s1) 6%, transparent);
   border-left:1px dashed color-mix(in srgb, var(--s1) 55%, transparent);
@@ -492,9 +492,9 @@ td.guia-col .guia-m{display:inline; margin-left:6px; font-size:10px; font-weight
 /* Modo foco com as cores da tabela geral: faixa à esquerda na cor da
    sessão e fundo leve. Padrão dourado, Preço mínimo azul, 2026 amarelo. */
 .foco-tier.foco-padrao{background:color-mix(in srgb, var(--s2) 8%, var(--card)); box-shadow:inset 4px 0 0 var(--s2);}
-.foco-tier.foco-guia{background:color-mix(in srgb, var(--s3) 9%, var(--card)); box-shadow:inset 4px 0 0 var(--s3);}
-.foco-tier.foco-guia .ft-name{color:var(--s1);}
-.foco-tier.foco-ano26{background:color-mix(in srgb, #FFEA3D 22%, var(--card)); box-shadow:inset 4px 0 0 #F5D000;}
+.foco-tier.foco-guia{background:color-mix(in srgb, var(--s3) 5%, var(--card)); box-shadow:inset 4px 0 0 var(--s3);}
+.foco-tier.foco-guia .ft-name{color:var(--ink-2);}
+.foco-tier.foco-ano26{background:color-mix(in srgb, #FFF34D 20%, var(--card)); box-shadow:inset 4px 0 0 #FFE100;}
 .ft-sub .ft-dif{font-weight:700;}
 .ft-price .ft-liq{display:block; margin-top:3px; font-size:15px; font-weight:600; color:var(--ink-2); letter-spacing:0;}
 .ft-sub .ft-dif.dif-mais{color:var(--s4);}
@@ -523,6 +523,7 @@ body.so-cbs main.page > *:not(:first-child){display:none !important;}
 body.so-cbs main.page{padding-bottom:0;}
 /* ...e nele só a chave de tributação: Módulo e Exibição da tabela CBS ficam no quadro dela. */
 body.so-cbs .field:has(#audienceSeg), body.so-cbs #viewModeField{display:none !important;}
+body.so-cbs #modoFab{display:none !important;}
 .cmp-tag{display:none; margin-left:10px; padding:2px 9px; border-radius:999px; font-size:10px;
   font-weight:700; letter-spacing:.08em; text-transform:uppercase; vertical-align:2px;
   background:color-mix(in srgb, var(--s3) 12%, transparent); color:var(--s3);}
@@ -541,7 +542,22 @@ html.modo-cbs .cmp-tag{background:color-mix(in srgb, var(--s4) 14%, transparent)
 /* Dentro da comparação a tabela CBS não repete o cabeçalho nem o rodapé da
    página, nem tem modo foco ou a própria chave de comparação. */
 html.modo-cbs header.wgi-header, html.modo-cbs footer.hub-footer,
-html.modo-cbs #viewModeField, html.modo-cbs #cmpField{display:none !important;}
+html.modo-cbs #viewModeField, html.modo-cbs #cmpField, html.modo-cbs #modoFab{display:none !important;}
+/* Troca de modo: botão redondo fixo no canto inferior direito, sempre à
+   vista. Na tabela mostra o ícone do foco; no foco, o da tabela. */
+#viewModeField[hidden]{display:none !important;}
+#modoFab{
+  position:fixed; right:22px; bottom:22px; z-index:400;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  width:68px; height:68px; border-radius:50%; cursor:pointer;
+  border:0; background:var(--wine); color:#fff; font:inherit;
+  box-shadow:0 6px 18px rgba(0,0,0,.25);
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+#modoFab:hover{transform:translateY(-2px); box-shadow:0 9px 22px rgba(0,0,0,.3);}
+#modoFab svg{width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+#modoFab span{font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; line-height:1;}
+@media print{ #modoFab{display:none !important;} }
 html.modo-cbs .page{padding-left:6px;}
 .price-table th.ipi-col, .price-table th.cbs-col{min-width:66px; width:66px;}
 td.cbs-col{white-space:nowrap; text-align:right; font-size:11px;}
@@ -867,16 +883,16 @@ td.sim-margin.negative{color:var(--neg);}
    linhas e comissões): azul leve = Preço mínimo; vinho leve = Simulação. */
 .price-table th.det-col, .price-table td.det-col,
 .price-table th.guia-col, .price-table td.guia-col{
-  background:color-mix(in srgb, var(--s3) 9%, var(--card)) !important;
+  background:color-mix(in srgb, var(--s3) 5%, var(--card)) !important;
 }
-/* COGS: coluna verde própria, sempre à vista; corpo em verde leve */
+/* COGS: coluna própria, sempre à vista; topo preto e corpo branco */
 .price-table th.cost-col, .price-table td.cost-col{
-  background:color-mix(in srgb, #2E9E5B 10%, var(--card)) !important;
+  background:var(--card) !important;
 }
-.price-table th.cost-col{box-shadow:inset 0 3px 0 #2E9E5B !important; color:#1F7A44 !important;}
+.price-table th.cost-col{box-shadow:inset 0 3px 0 var(--ink) !important; color:var(--ink) !important;}
 /* Colunas de preço 2026 (antigo): tarja amarela no topo; corpo em amarelo leve */
-.price-table th.th-ano26{box-shadow:inset 0 3px 0 #F5D000;}
-.price-table th.th-ano26, .price-table td.td-ano26{background:color-mix(in srgb, #FFEA3D 22%, var(--card));}
+.price-table th.th-ano26{box-shadow:inset 0 3px 0 #FFE100;}
+.price-table th.th-ano26, .price-table td.td-ano26{background:color-mix(in srgb, #FFF34D 20%, var(--card));}
 .price-table th.guia-col, .price-table td.guia-col{
   border-left:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
   border-right:1px solid color-mix(in srgb, var(--s3) 22%, transparent) !important;
@@ -1893,12 +1909,12 @@ button.foto-fechar:hover{background:var(--wine); border-color:var(--wine);}
 
 .foco-cost{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
-  padding:11px 18px; background:color-mix(in srgb, #2E9E5B 10%, var(--card)); border-top:1px solid var(--line);
-  box-shadow:inset 4px 0 0 #2E9E5B;
+  padding:11px 18px; background:var(--card); border-top:1px solid var(--line);
+  box-shadow:inset 4px 0 0 var(--ink);
 }
 .foco-cost{
   font-size:16.5px; font-weight:700; letter-spacing:.06em;
-  text-transform:uppercase; color:#1F7A44;
+  text-transform:uppercase; color:var(--ink);
 }
 .foco-cost b{font-family:"Archivo Narrow",Archivo,Arial,sans-serif;
   font-size:27px; font-weight:800; letter-spacing:0; text-transform:none; color:var(--ink);
@@ -1985,6 +2001,8 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
   <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5.5"/><path d="m6.5 11 5.5-5.5 5.5 5.5"/></symbol>
   <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v13.5"/><path d="m6.5 13 5.5 5.5 5.5-5.5"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 0-14-5"/><path d="M4 12.5a8 8 0 0 0 14 5"/><path d="M4 3.5v5h5"/><path d="M20 20.5v-5h-5"/></symbol>
+  <symbol id="i-foco" viewBox="0 0 24 24"><path d="M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3"/><path d="M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3"/><path d="M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3"/><path d="M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  <symbol id="i-tabela" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17"/><path d="M3.5 14.5h17"/><path d="M9.5 9.5v10"/><path d="M15 9.5v10"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10"/></symbol>
 </svg>
@@ -2109,7 +2127,7 @@ button.foco-mode.on{background:var(--wine); border-color:var(--wine); color:#fff
       <!-- Exibição: a tabela inteira, ou o modo foco — que abre uma janela
            própria, com busca e fichas dentro dela. Fica ao lado do Módulo
            porque é a mesma pergunta: como a lista vai aparecer. -->
-      <div class="field" id="viewModeField">
+      <div class="field" id="viewModeField" hidden>
         <span class="field-label" id="txt-viewModeLabel">Exibição</span>
         <div class="segmented" id="viewModeSeg">
           <button data-val="tabela" class="active" id="txt-btn-viewTable">Tabela completa</button>
@@ -2730,7 +2748,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre a coluna padrão para formar o Preço mínimo (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", fabTabela:"Tabela", fabFoco:"Foco", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre a coluna padrão para formar o Preço mínimo (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2866,7 +2884,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", descMinLbl:"Minimum price discount %", descMinTip:"Discount on the default column that gives the Minimum price (default 15%). Save and publish like the other coefficients.", descMinSemBanco:"migracao-desconto-minimo.sql is not applied yet; 15% applies until then.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", fabTabela:"Table", fabFoco:"Focus", descMinLbl:"Minimum price discount %", descMinTip:"Discount on the default column that gives the Minimum price (default 15%). Save and publish like the other coefficients.", descMinSemBanco:"migracao-desconto-minimo.sql is not applied yet; 15% applies until then.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -3909,6 +3927,7 @@ function renderControls(){
   document.querySelectorAll('#viewModeSeg button').forEach(b=>{
     b.classList.toggle('active', b.dataset.val === (state.focoOn ? 'item' : 'tabela'));
   });
+  atualizaModoFab();
 }
 
 function collectCategories(block){
@@ -4673,6 +4692,7 @@ document.addEventListener('gesturechange', (ev)=>{ if(state.focoOn) ev.preventDe
 
 function abrirFocoJanela(){
   state.focoOn = true;
+  atualizaModoFab();
   state.focoBusca = '';
   const si = document.getElementById('focoBusca');
   if(si) si.value = '';
@@ -4690,6 +4710,7 @@ function abrirFocoJanela(){
 // com o que a simulação deixou gravado.
 function fecharFocoJanela(){
   state.focoOn = false;
+  atualizaModoFab();
   travarZoom(false);
   document.body.classList.remove('foco-aberto');
   document.getElementById('focoModal').hidden = true;
@@ -5418,6 +5439,23 @@ document.querySelectorAll('#viewModeSeg button').forEach(btn=>{
   };
 });
 document.getElementById('focoFecharBtn').onclick = fecharFocoJanela;
+// Botão fixo de troca de modo (um modo por vez): na tabela leva ao foco; no
+// foco volta para a tabela.
+function atualizaModoFab(){
+  let b = document.getElementById('modoFab');
+  if(!b){
+    b = document.createElement('button');
+    b.id = 'modoFab'; b.type = 'button';
+    b.onclick = ()=>{ if(state.focoOn) fecharFocoJanela(); else abrirFocoJanela(); atualizaModoFab(); };
+    document.body.appendChild(b);
+  }
+  const foco = !!state.focoOn;
+  const rot = foco ? t('viewTable') : t('viewItem');
+  b.title = rot; b.setAttribute('aria-label', rot);
+  b.innerHTML = '<svg aria-hidden="true"><use href="#'+(foco ? 'i-tabela' : 'i-foco')+'"></use></svg>'
+    + '<span>'+escAttr(foco ? t('fabTabela') : t('fabFoco'))+'</span>';
+}
+atualizaModoFab();
 document.getElementById('focoUsdChk').onchange = (e)=>{
   state.usdOn = !!e.target.checked;
   if(!state.usdOn){
