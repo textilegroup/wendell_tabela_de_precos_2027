@@ -2025,6 +2025,20 @@ th.dif-col .dif-tit, th.dif2-col .dif-tit{color:var(--wine);}
 /* Painel de coeficientes: botões e destaques no vermelho Wendell (no
    lugar do dourado). */
 #coefPanel, .coef-ano{--s2:var(--wine);}
+/* Cor escolhida para a coluna no painel: barra do topo + fundo leve, na
+   tabela, no modo foco e no próprio painel. Vence as cores automáticas. */
+.price-table th.col-cor{box-shadow:inset 0 4px 0 var(--colc) !important;
+  background:color-mix(in srgb, var(--colc) 9%, var(--card)) !important;}
+.price-table td.col-cor{background:color-mix(in srgb, var(--colc) 9%, var(--card)) !important;}
+.foco-tier.col-cor{background:color-mix(in srgb, var(--colc) 9%, var(--card)); box-shadow:inset 4px 0 0 var(--colc);}
+table.coef-table thead th.col-cor{box-shadow:inset 0 4px 0 var(--colc);
+  background:color-mix(in srgb, var(--colc) 9%, var(--sunk));}
+.coef-cores{display:flex; justify-content:center; gap:3px; margin-top:4px; flex-wrap:wrap;}
+.coef-cor{width:13px; height:13px; border-radius:50%; padding:0; cursor:pointer;
+  border:1.5px solid var(--card); background:var(--sw, var(--card)); box-shadow:0 0 0 1px var(--line);}
+.coef-cor.sem{background:linear-gradient(135deg, var(--card) 45%, var(--neg) 45%, var(--neg) 55%, var(--card) 55%);}
+.coef-cor.on{box-shadow:0 0 0 2px var(--ink);}
+.coef-cor:disabled{opacity:.35; cursor:not-allowed;}
 </style>
 </head>
 <body>
@@ -2459,6 +2473,12 @@ let ANOS_OK = false;
 // Idem para "desc_min" (desconto do Preço mínimo; migracao-desconto-minimo.sql).
 // Sem ela, vale o padrão de 15% e o campo do painel fica desligado.
 let DESC_OK = false;
+// Idem para "cores" (cor de cada coluna de preço; migracao-cores-colunas.sql).
+let CORES_OK = false;
+// Preço mínimo calculado pelo desconto: desligado (23/12).
+const MOSTRA_MINIMO = false;
+// Cores que se pode escolher para uma coluna de preço (null = sem cor).
+const CORES_COLUNA = [null, '#7C1B29', '#1F5FA8', '#2E8B57', '#E0A800', '#D9480F', '#6B3FA0', '#6B6A6F'];
 
 // O prefixo numérico do código define a família do produto (6=Nãotecidas,
 // 7=Tecidas, 8=Malhas). Produtos como "7FB40PAEA" já vieram cadastrados em
@@ -2521,6 +2541,8 @@ function aplicarParamsServidor(raw){
       // Tabela padrão (só Gerencial): a coluna sobre a qual a taxa USD é simulada.
       if('padrao' in row) PADRAO_OK = true;
       DATA.params[key].padrao = (row.padrao === null || row.padrao === undefined) ? null : Number(row.padrao);
+      if('cores' in row) CORES_OK = true;
+      DATA.params[key].cores = Array.isArray(row.cores) ? row.cores.map(corValida) : null;
       if('desc_min' in row) DESC_OK = true;
       DATA.params[key].descMin = (row.desc_min === null || row.desc_min === undefined) ? null : Number(row.desc_min);
     }
@@ -2603,6 +2625,7 @@ async function loadFromSupabase(){
           DATA.params[k].margins = new Array(r.data.tiers).fill(null);
           // Números das tabelas que a Gerência deixou visíveis (ex.: 1, 2, 4)
           DATA.params[k].nomes = Array.isArray(r.data.nomes) ? r.data.nomes : null;
+          DATA.params[k].cores = Array.isArray(r.data.cores) ? r.data.cores.map(corValida) : null;
           DATA.params[k].anos = Array.isArray(r.data.anos) ? r.data.anos.map(Number) : null;
           DATA.params[k].tabelas = (Array.isArray(r.data.tabelas) && r.data.tabelas.length === r.data.tiers)
             ? r.data.tabelas.map(Number)
@@ -2661,6 +2684,7 @@ async function saveCoefficientsToSupabase(versionKey){
       if(!MODO_CBS){ linha.cbs = (q.cbs === undefined ? null : q.cbs); linha.ibs = (q.ibs === undefined ? null : q.ibs); }
     }
     if(NOMES_OK) linha.nomes = Array.isArray(q.nomes) && q.nomes.some(Boolean) ? q.nomes : null;
+    if(CORES_OK) linha.cores = Array.isArray(q.cores) && q.cores.some(Boolean) ? q.cores.map(corValida) : null;
     // Modo CBS grava CBS e IBS; o PIS/COFINS da linha é mantido (o banco exige).
     if(MODO_CBS){
       linha.cbs = q.cbs; linha.ibs = q.ibs;
@@ -2799,7 +2823,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", precoPadraoTxt:"preço padrão", fabTabela:"Tabela completa", fabFoco:"Mobile layout", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre o líquido da coluna padrão para formar o Preço mínimo; o preço é remontado com os impostos da coluna (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido do preço padrão", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", precoPadraoTxt:"preço padrão", corTip:"Cor da coluna (painel, tabela e modo foco)", corSemCor:"Sem cor", corSemBanco:"Falta aplicar migracao-cores-colunas.sql no banco.", fabTabela:"Tabela completa", fabFoco:"Mobile layout", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre o líquido da coluna padrão para formar o Preço mínimo; o preço é remontado com os impostos da coluna (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido do preço padrão", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2935,7 +2959,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", precoPadraoTxt:"default price", fabTabela:"Full table", fabFoco:"Mobile layout", descMinLbl:"Minimum price discount %", descMinTip:"Discount on the default column that gives the Minimum price (default 15%). Save and publish like the other coefficients.", descMinSemBanco:"migracao-desconto-minimo.sql is not applied yet; 15% applies until then.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido do preço padrão", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", precoPadraoTxt:"default price", corTip:"Column colour (panel, table and focus mode)", corSemCor:"No colour", corSemBanco:"migracao-cores-colunas.sql is not applied yet.", fabTabela:"Full table", fabFoco:"Mobile layout", descMinLbl:"Minimum price discount %", descMinTip:"Discount on the default column that gives the Minimum price (default 15%). Save and publish like the other coefficients.", descMinSemBanco:"migracao-desconto-minimo.sql is not applied yet; 15% applies until then.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido do preço padrão", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -3191,6 +3215,17 @@ function descMinDe(q){
   const v = q ? Number(q.descMin) : NaN;
   return (q && q.descMin !== null && q.descMin !== undefined && !isNaN(v) && v >= 0 && v < 1) ? v : DESCONTO_MAX_REPR;
 }
+function corValida(c){ return (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) ? c : null; }
+function corDe(q, i){ return (q && Array.isArray(q.cores)) ? corValida(q.cores[i]) : null; }
+function normalizaCores(q){
+  if(!q || !Array.isArray(q.margins)) return;
+  const n = q.margins.length;
+  const v = (Array.isArray(q.cores) ? q.cores : []).slice(0, n).map(corValida);
+  while(v.length < n) v.push(null);
+  q.cores = v;
+}
+// Atributos de cor de uma coluna (classe + variável CSS), ou vazio.
+function corAttr(c){ return c ? ' col-cor" style="--colc:'+c : ''; }
 function normalizaNomes(q){
   if(!q || !Array.isArray(q.margins)) return;
   const n = q.margins.length;
@@ -3282,6 +3317,7 @@ function currentBlock(){
     note: state.lang==='en' ? p.note_en : p.note,
     margins: p.margins, commissions: p.commissions,
     nomes: Array.isArray(p.nomes) ? p.nomes : null,
+    cores: Array.isArray(p.cores) ? p.cores : null,
     padrao: padraoDe(key),
     descMin: descMinDe(p),
     podePadrao: MODO_GER && roleOf(key) === 'ger',
@@ -3348,6 +3384,7 @@ function espelhaRepr(gerKey){
   r.adjust      = idx.map(i=>adj[i] || 0);
   r.tabelas     = idx.map(i=>i+1);
   r.nomes       = idx.map(i=>(Array.isArray(g.nomes) && g.nomes[i]) || null);
+  r.cores       = idx.map(i=>corDe(g, i));
   r.anos        = idx.map(i=>anoDe(g, i));
   r.pis2026     = g.pis2026;
   return rKey;
@@ -3408,7 +3445,8 @@ function renderCoefPanel(){
   const vis = visivelDe(p);
   const oculta = i => vis[i] ? '' : ' coef-col-oculta';
   for(let i=0;i<n;i++){
-    thead += '<th class="'+oculta(i).trim()+'"><span class="coef-th">'
+    const cc = corDe(p, i);
+    thead += '<th class="'+oculta(i).trim()+(cc ? ' col-cor' : '')+'"'+(cc ? ' style="--colc:'+cc+'"' : '')+'><span class="coef-th">'
       + '<span class="coef-ano-linha"><span class="coef-ano-col'+(ANOS_OK ? '' : ' off')+'" role="group" aria-label="'+escAttr(t('coefAnoTip'))+'"'
       +   (ANOS_OK ? '' : ' title="'+escAttr(t('coefAnoSemBanco'))+'"') + '>'
       +   [2026, 2027].map(a=>'<button type="button" class="coef-ano-btn'+(anoDe(p, i) === a ? ' on' : '')+'" data-index="'+i+'" data-ano="'+a+'"'
@@ -3434,6 +3472,14 @@ function renderCoefPanel(){
 
       // O selo sempre ocupa a linha (vazio nas outras colunas): cabeçalhos alinhados.
       + '<span class="coef-padrao-tag">'+(i === padraoDe(key) ? '★ '+escAttr(t('padraoOn')) : '&nbsp;')+'</span>'
+      // Cor da coluna (vale no painel, na tabela e no modo foco).
+      + '<span class="coef-cores" role="group" aria-label="'+escAttr(t('corTip'))+'"'
+      +   (CORES_OK ? '' : ' title="'+escAttr(t('corSemBanco'))+'"')+'>'
+      +   CORES_COLUNA.map(c=>'<button type="button" class="coef-cor'+(c === cc || (!c && !cc) ? ' on' : '')+(c ? '' : ' sem')+'"'
+              + ' data-index="'+i+'" data-cor="'+(c||'')+'"'+(c ? ' style="--sw:'+c+'"' : '')
+              + (CORES_OK ? '' : ' disabled')
+              + ' title="'+escAttr(c ? t('corTip') : t('corSemCor'))+'"></button>').join('')
+      + '</span>'
       + '</th>';
   }
   thead += '</tr></thead>';
@@ -3486,7 +3532,7 @@ function renderCoefPanel(){
   // acima da tabela, e não em uma coluna lateral (economiza largura).
   const side = document.getElementById('coefSide');
   // Desconto do Preço mínimo (sobre a coluna padrão). Só na Gerencial.
-  const descCampo = roleOf(key) === 'ger'
+  const descCampo = (MOSTRA_MINIMO && roleOf(key) === 'ger')
     ? '<label class="coef-top-field coef-desc-min" title="'+escAttr(DESC_OK ? t('descMinTip') : t('descMinSemBanco'))+'">'
       + '<span>'+escAttr(t('descMinLbl'))+'</span>'
       + '<input type="text" inputmode="decimal" class="coef-in-side" data-field="descMin"'
@@ -3519,6 +3565,12 @@ function renderCoefPanel(){
       if(b.classList.contains('on')) return;
       const i = parseInt(b.dataset.index, 10), a = Number(b.dataset.ano);
       coefEditar(q=>{ q.anos = q.margins.map((_,j)=>anoDe(q, j)); q.anos[i] = a; return true; });
+    });
+  });
+  table.querySelectorAll('.coef-cor').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const i = parseInt(b.dataset.index, 10), c = corValida(b.dataset.cor);
+      coefEditar(q=>{ q.cores[i] = c; return true; });
     });
   });
   table.querySelectorAll('.coef-padrao').forEach(b=>{
@@ -3574,7 +3626,8 @@ function updateCoefDirtyUI(){
   // acender por diferença de formato.
   const essencia = q => q ? JSON.stringify([q.icms, q.pis, q.pis2026, q.cbs, q.ibs, q.margins, q.commissions,
       q.visivel, (Array.isArray(q.nomes) && q.nomes.some(Boolean)) ? q.nomes.map(x=>x||null) : null,
-      q.padrao === undefined ? null : q.padrao, q.anos || null, q.descMin === undefined ? null : q.descMin]) : '';
+      q.padrao === undefined ? null : q.padrao, q.anos || null, q.descMin === undefined ? null : q.descMin,
+      (Array.isArray(q.cores) && q.cores.some(Boolean)) ? q.cores.map(corValida) : null]) : '';
   document.getElementById('coefResetBtn').disabled =
     !(pend || rascunho || (base && essencia(DATA.params[key]) !== essencia(base)));
   document.getElementById('coefSaveBtn').disabled = !(pend || naoPub);
@@ -3626,6 +3679,7 @@ function coefEditar(fn){
   if(!Array.isArray(p.adjust)) p.adjust = p.margins.map(()=>0);
   p.visivel = visivelDe(p);
   normalizaNomes(p);
+  normalizaCores(p);
   const ok = fn(p);
   if(ok) showAdminMsg('', true);
   if(JSON.stringify(COEF_PEND.params) === JSON.stringify(DATA.params[key])) COEF_PEND = null;
@@ -3645,7 +3699,7 @@ function coefExcluirTabela(i){
   coefEditar(p=>{
     if(p.margins.length <= MIN_TABELAS){ showAdminMsg(t('coefMinTabs'), false); return false; }
     p.anos = p.margins.map((_,j)=>anoDe(p, j));
-    ['margins','commissions','adjust','visivel','nomes','anos'].forEach(f=>{ p[f].splice(i, 1); });
+    ['margins','commissions','adjust','visivel','nomes','anos','cores'].forEach(f=>{ p[f].splice(i, 1); });
     if(Number.isInteger(p.padrao)){
       if(p.padrao === i) p.padrao = 0; else if(p.padrao > i) p.padrao -= 1;
     }
@@ -3663,6 +3717,7 @@ function coefAdicionarTabela(){
     p.anos = p.margins.slice(0, n).map((_,j)=>anoDe(p, j));
     p.visivel.push(false);
     p.nomes.push(null);
+    p.cores.push(null);
     p.anos.push(n ? p.anos[n-1] : ANO_PAGINA);
     return true;
   });
@@ -4527,7 +4582,7 @@ function focoFicha(row, block){
       + '% x ' + escAttr(t('precoPadraoTxt')) + '</span>';
   };
   const fGuia = ()=>{
-    if(!(isGer && !block.isLegacy)) return '';
+    if(!MOSTRA_MINIMO || !(isGer && !block.isLegacy)) return '';
     const g = guiaDesconto(row, block);
     return '<div class="foco-tier foco-guia" title="'+escAttr(t('guiaTip'))+'"><span class="ft-l">'
          +  '<span class="ft-name">'+escAttr(t('guiaCol'))+'</span>'
@@ -4548,7 +4603,7 @@ function focoFicha(row, block){
     const e26 = !!(block.anos && block.anos[i] === 2026);
     if(!e26) sub += fDif(precoLiquido(row.cost, block, i));
     const cls = (isGer && block.podePadrao && i === block.padrao) ? ' foco-padrao' : (isGer && e26 ? ' foco-ano26' : '');
-    html += '<div class="foco-tier'+cls+'"><span class="ft-l">'
+    html += '<div class="foco-tier'+cls+corAttr(corDe(block, i))+'"><span class="ft-l">'
          +  '<span class="ft-name">'+tabNome(block, i)+'</span>'
          +  (sub ? '<span class="ft-sub">'+sub+'</span>' : '')
          +  '</span><span class="ft-sep" aria-hidden="true"></span>'
@@ -4863,7 +4918,9 @@ function render(){
   const ano26 = i => !!(showMarginPct && block.anos && block.anos[i] === 2026);
   // Coluna-guia do desconto máximo do Representante (só Gerencial, nunca no
   // orçamento nem no PDF).
-  const showGuia = detAvail && !block.isLegacy;
+  // Preço mínimo calculado e a Dif dele saíram (23/12): o mínimo agora é
+  // uma coluna de preço própria, cadastrada no painel.
+  const showGuia = false;
   // Dif do Preço mínimo: sempre contra o preço padrão (líquidos).
   const showDif2 = showGuia;
   const difPad = Number.isInteger(block.padrao) ? block.padrao : 0;
@@ -5015,7 +5072,7 @@ function render(){
           return h; };
         shownTiers.forEach(i=>{
           if(i === detPos) thead += detHead();
-          thead += '<th class="'+(showMarginPct && block.podePadrao && i === block.padrao ? 'th-padrao' : (ano26(i) ? 'th-ano26' : ''))+'">'
+          thead += '<th class="'+(showMarginPct && block.podePadrao && i === block.padrao ? 'th-padrao' : (ano26(i) ? 'th-ano26' : ''))+corAttr(corDe(block, i))+'">'
                 +  ((showMarginPct && block.podePadrao)
                      // A escolha é feita no painel de coeficientes; aqui só o selo.
                      ? (i === block.padrao
@@ -5138,7 +5195,7 @@ function render(){
             // linha, e a linha de comissões do rodapé fica escondida.
             const ci = block.commissions[i];
             const cTxt = (ci !== null && ci !== undefined) ? fmtPct(ci) : '';
-            tds += '<td class="price pick-cell'+(on?' picked':'')+((ano26(i) && !(block.podePadrao && i === block.padrao)) ? ' td-ano26' : '')+((showMarginPct && block.podePadrao && i === block.padrao) ? ' td-padrao' : '')+'"'
+            tds += '<td class="price pick-cell'+(on?' picked':'')+((ano26(i) && !(block.podePadrao && i === block.padrao)) ? ' td-ano26' : '')+((showMarginPct && block.podePadrao && i === block.padrao) ? ' td-padrao' : '')+corAttr(corDe(block, i))+'"'
                 +  ' data-code="'+escAttr(r.code)+'" data-col="'+i+'"'
                 +  ' data-comm="'+escAttr(cTxt)+'"'
                 +  ' data-label="'+tierLabels[i]+'">'+fmtBRL(r.prices[i])
@@ -5268,7 +5325,7 @@ function render(){
       shownTiers.forEach(i=>{
         if(i === detPos) cTds += detCom();
         const c = block.commissions[i];
-        cTds += '<td class="commission-value'+((ano26(i) && !(block.podePadrao && i === block.padrao)) ? ' td-ano26' : '')+'" data-label="'+tierLabels[i]+'">'
+        cTds += '<td class="commission-value'+((ano26(i) && !(block.podePadrao && i === block.padrao)) ? ' td-ano26' : '')+corAttr(corDe(block, i))+'" data-label="'+tierLabels[i]+'">'
              + (c!==null && c!==undefined ? fmtPct(c) : '—') + '</td>';
         if(showDif && i === difIp) cTds += '<td class="commission-value dif-col no-print"></td>';
       });
