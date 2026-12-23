@@ -314,6 +314,9 @@ select.input-box{cursor:pointer;}
 .btn-outline{background:transparent; border-color:var(--wine-ink); color:var(--wine-ink);}
 .btn-outline:hover{background:var(--wine); color:#fff;}
 .btn:disabled, .btn-primary:disabled{opacity:.5; cursor:not-allowed; pointer-events:none;}
+/* Botões do painel de coeficientes: inativos ficam cinza (sem cor). */
+#coefPanel .admin-actions .btn:disabled{opacity:1; background:var(--sunk) !important; color:var(--ink-3) !important;
+  border-color:var(--line) !important; box-shadow:none !important;}
 
 /* ===== Áreas administrativas =====
    No design system a área ADM/custos usa o âmbar (--s2) no lugar do vinho,
@@ -2056,10 +2059,7 @@ th.dif-col .dif-tit, th.dif2-col .dif-tit{color:var(--wine);}
 <!-- Barra da simulação de coeficientes: só aparece com edição pendente. -->
 <div id="coefBar" class="no-print" hidden role="status" aria-live="polite">
   <span class="cb-txt" id="txt-coefBarTxt"></span>
-  <span class="cb-acoes">
-    <button class="btn btn-ghost" id="coefBarCancel" type="button"><span id="txt-coefBarCancel">Descartar</span></button>
-    <button class="btn btn-primary" id="coefBarApply" type="button"><span id="txt-coefBarApply">Atribuir mudanças à tabela</span></button>
-  </span>
+  <span class="cb-acoes"></span>
 </div>
 
 <script>
@@ -2204,8 +2204,12 @@ th.dif-col .dif-tit, th.dif2-col .dif-tit{color:var(--wine);}
     <p class="coef-hint" id="txt-coefAjusteHint" hidden></p>
     <div class="coef-alerta" id="coefDirtyMsg" hidden></div>
     <div class="admin-actions">
-      <button class="btn btn-ghost coef-reset" id="coefResetBtn"><span id="txt-coefReset">Restaurar padrão</span></button>
-      <button class="btn btn-ghost" id="coefDiscardBtn" hidden><span id="txt-coefDiscard">Descartar alterações</span></button>
+      <!-- Todos sempre à vista: com cor quando há o que aplicar, cinza e
+           inativos quando não há. "Atribuir" e "Descartar" vieram da barra. -->
+      <button class="btn btn-outline coef-reset" id="coefResetBtn"><span id="txt-coefReset">Restaurar padrão</span></button>
+      <button class="btn btn-outline" id="coefBarCancel" type="button"><span id="txt-coefBarCancel">Descartar</span></button>
+      <button class="btn btn-outline" id="coefDiscardBtn" hidden><span id="txt-coefDiscard">Descartar alterações</span></button>
+      <button class="btn btn-primary" id="coefBarApply" type="button"><span id="txt-coefBarApply">Atribuir mudanças à tabela</span></button>
       <button class="btn btn-outline" id="coefSaveBtn"><span id="txt-coefSave">Salvar</span></button>
       <button class="btn btn-primary" id="coefPubBtn"><span id="txt-coefPub">Publicar</span></button>
     </div>
@@ -3545,24 +3549,34 @@ function updateCoefDirtyUI(){
 
   // 1) edição pendente: tela fora de foco e barra no rodapé
   document.body.classList.toggle('coef-foco', pend);
+  // A barra flutuante saiu: o aviso da edição pendente fica no painel e os
+  // botões Atribuir / Descartar vão para a linha de Salvar e Publicar.
   const bar = document.getElementById('coefBar');
-  if(bar){
-    bar.hidden = !pend;
-    if(pend){
-      document.getElementById('txt-coefBarTxt').innerHTML =
-        escAttr(t('coefBarTitle')) + '<small>' + escAttr(t('coefBarSub')) + '</small>';
-    }
-  }
+  if(bar) bar.hidden = true;
 
   // 2) atribuído e não salvo, ou salvo como rascunho e não publicado
   const rascunho = !pend && !naoPub && RASC.has(key);
   const alerta = document.getElementById('coefDirtyMsg');
-  alerta.hidden = !(naoPub || rascunho);
-  if(naoPub || rascunho){
+  alerta.hidden = !(pend || naoPub || rascunho);
+  if(pend){
+    alerta.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg>'
+      + '<span><b>' + escAttr(t('coefBarTitle')) + '</b> ' + escAttr(t('coefBarSub')) + '</span>';
+  } else if(naoPub || rascunho){
     alerta.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg>'
       + '<span><b>' + escAttr(t(naoPub ? 'coefNaoPubTitulo' : 'coefRascTitulo')) + '</b> '
       + escAttr(t(naoPub ? 'coefNaoPubTexto' : 'coefRascTexto')) + '</span>';
   }
+  document.getElementById('coefBarApply').disabled = !pend;
+  document.getElementById('coefBarCancel').disabled = !pend;
+  document.getElementById('coefBarCancel').hidden = naoPub;   // aí vale o "Descartar alterações"
+  const base = (PUBLICADO && PUBLICADO[key]) ? PUBLICADO[key] : (typeof DEFAULT_PARAMS !== 'undefined' ? DEFAULT_PARAMS[key] : null);
+  // Compara só os coeficientes (nomes vazios = sem nome), para o botão não
+  // acender por diferença de formato.
+  const essencia = q => q ? JSON.stringify([q.icms, q.pis, q.pis2026, q.cbs, q.ibs, q.margins, q.commissions,
+      q.visivel, (Array.isArray(q.nomes) && q.nomes.some(Boolean)) ? q.nomes.map(x=>x||null) : null,
+      q.padrao === undefined ? null : q.padrao, q.anos || null, q.descMin === undefined ? null : q.descMin]) : '';
+  document.getElementById('coefResetBtn').disabled =
+    !(pend || rascunho || (base && essencia(DATA.params[key]) !== essencia(base)));
   document.getElementById('coefSaveBtn').disabled = !(pend || naoPub);
   document.getElementById('coefPubBtn').disabled = !(pend || naoPub || rascunho);
   document.getElementById('coefDiscardBtn').hidden = !naoPub;
