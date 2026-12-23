@@ -451,8 +451,10 @@ table.coef-table .coef-th{align-items:center; align-content:flex-start;}
 input.coef-nome{height:26px; box-sizing:border-box;}
 .coef-col-tag{display:flex; align-items:center; justify-content:center; min-height:22px;
   text-transform:none !important; letter-spacing:0 !important; line-height:1.15; text-align:center; white-space:normal;}
-.coef-eye-linha{display:block; width:100%; text-align:center; margin:1px 0 1px;}
-.coef-eye-linha .coef-th-btn .ico{width:16px; height:16px;}
+.coef-col-tag{gap:3px;}
+.coef-col-tag .coef-th-btn{flex:none; padding:1px 2px;}
+.coef-col-tag .coef-th-btn .ico{width:15px; height:15px;}
+.coef-vis-txt{text-align:left;}
 .coef-padrao-tag{min-height:12px;}
 td.coef-na{color:color-mix(in srgb, var(--ink-3) 60%, transparent);}
 input.coef-nome{
@@ -3419,11 +3421,12 @@ function renderCoefPanel(){
       + '<button type="button" class="coef-th-btn coef-padrao'+(i === padraoDe(key) ? ' on' : '')+'" data-index="'+i+'"'
       +   ' aria-pressed="'+(i === padraoDe(key) ? 'true' : 'false')+'"'
       +   ' title="'+escAttr(t(i === padraoDe(key) ? 'padraoOnTip' : 'padraoTip'))+'">'+(i === padraoDe(key) ? '★' : '☆')+'</button>'
-      // Visibilidade: o texto por extenso e, logo abaixo, o olho que a troca.
-      + '</span><span class="coef-col-tag'+(vis[i]?' on':'')+'">'+escAttr(vis[i]?t('coefVisTag'):t('coefOcuTag'))+'</span>'
-      + '<span class="coef-eye-linha"><button type="button" class="coef-th-btn coef-eye'+(vis[i]?'':' off')+'" data-index="'+i+'"'
+      // Visibilidade: o olho que a troca e, na mesma linha, o texto por extenso.
+      + '</span><span class="coef-col-tag'+(vis[i]?' on':'')+'">'
+      +   '<button type="button" class="coef-th-btn coef-eye'+(vis[i]?'':' off')+'" data-index="'+i+'"'
       +   ' aria-pressed="'+(vis[i]?'true':'false')+'" title="'+escAttr(vis[i]?t('coefVisTip'):t('coefOcuTip'))+'">'
-      +   '<svg class="ico" aria-hidden="true"><use href="#'+(vis[i]?'i-eye':'i-eye-off')+'"></use></svg></button></span>'
+      +   '<svg class="ico" aria-hidden="true"><use href="#'+(vis[i]?'i-eye':'i-eye-off')+'"></use></svg></button>'
+      +   '<span class="coef-vis-txt">'+escAttr(vis[i]?t('coefVisTag'):t('coefOcuTag'))+'</span></span>'
 
       // O selo sempre ocupa a linha (vazio nas outras colunas): cabeçalhos alinhados.
       + '<span class="coef-padrao-tag">'+(i === padraoDe(key) ? '★ '+escAttr(t('padraoOn')) : '&nbsp;')+'</span>'
