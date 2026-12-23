@@ -549,14 +549,15 @@ html.modo-cbs #viewModeField, html.modo-cbs #cmpField, html.modo-cbs #modoFab{di
 #modoFab{
   position:fixed; right:22px; bottom:22px; z-index:400;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-  width:68px; height:68px; border-radius:50%; cursor:pointer;
+  min-width:76px; height:76px; padding:0 14px; border-radius:38px; cursor:pointer;
   border:0; background:var(--wine); color:#fff; font:inherit;
   box-shadow:0 6px 18px rgba(0,0,0,.25);
   transition:transform .12s ease, box-shadow .12s ease;
 }
 #modoFab:hover{transform:translateY(-2px); box-shadow:0 9px 22px rgba(0,0,0,.3);}
 #modoFab svg{width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
-#modoFab span{font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; line-height:1;}
+#modoFab span{font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; line-height:1.1;
+  white-space:nowrap;}
 @media print{ #modoFab{display:none !important;} }
 html.modo-cbs .page{padding-left:6px;}
 .price-table th.ipi-col, .price-table th.cbs-col{min-width:66px; width:66px;}
@@ -2264,7 +2265,6 @@ th.dif-col .dif-tit, th.dif2-col .dif-tit{color:var(--wine);}
         <span class="field-label" id="txt-icmsLabel">ICMS</span>
         <div class="segmented" id="icmsSeg">
           <button data-val="18" class="active">18%</button>
-          <button data-val="4">4%</button>
         </div>
       </div>
     </div>
@@ -2402,6 +2402,9 @@ const SUFIXO_RASC = SUFIXO + '_rasc';
 let PUBLICADO = null;
 let RASC = new Set();
 const ICMS_LISTA = ['18','4'];   // ICMS 17% saiu na tabela 2027
+// ICMS que aparecem na tela (23/12: o 4% não é mais usado). As linhas de 4%
+// continuam no banco e são carregadas, só não há mais como escolhê-las.
+const ICMS_TELA = ['18'];
 const MAX_TABELAS = 5, MIN_TABELAS = 1;
 // Desconto máximo que o Representante pode dar sobre o "Preço" (1ª coluna).
 // Aparece só na Gerencial, como guia — não é aplicado a nenhum preço.
@@ -2787,7 +2790,7 @@ const I18N = {
     filtersTitle:"Filtros", icmsLabel:"ICMS", searchLabel:"Buscar produtos (código ou cor)",
     searchPlaceholder:"Ex.: 8J50PE, 7FB90PA, Branca — separe por vírgula", categoryLabel:"Categoria", allCat:"Todas",
     precoCol:"Preço", coefNomeTip:"Nome da coluna (aparece na tabela, no orçamento e no PDF). Vazio = nome padrão.", coefNomeSemBanco:"Para renomear, rode antes a atualização do banco (migracao-nomes-precos.sql).",
-    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", fabTabela:"Tabela", fabFoco:"Foco", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre o líquido da coluna padrão para formar o Preço mínimo; o preço é remontado com os impostos da coluna (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Preço líquido", liqSub:"sem ICMS, PIS/COFINS, IPI", liqSubCbs:"sem ICMS, CBS, IBS", liqTip:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, PIS/COFINS e IPI.", liqTipCbs:"Preço líquido: custo × markup só de margem e comissão desta coluna. Sem ICMS, CBS e IBS.", fabTabela:"Tabela completa", fabFoco:"Mobile layout", descMinLbl:"Desconto do Preço mínimo %", descMinTip:"Desconto aplicado sobre o líquido da coluna padrão para formar o Preço mínimo; o preço é remontado com os impostos da coluna (padrão 15%). Salve e publique como os outros coeficientes.", descMinSemBanco:"Falta aplicar migracao-desconto-minimo.sql no banco; até lá vale 15%.", guiaCol:"Preço mínimo", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margem)", liqAbrev:"líq.", liqAbrev26:"líquido", liqAbrev27:"líquido", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guia: menor preço permitido — Preço com o desconto máximo. Só aparece na Gerencial.",
     guiaMargem:"margem",
     tableCol:"Tabela", codeCol:"Código", fotoCol:"Foto", colorCol:"Cor", ipiCol:"IPI", costCol:"COGS", itemsSuffix:"itens",
@@ -2923,7 +2926,7 @@ const I18N = {
     filtersTitle:"Filters", icmsLabel:"State VAT (ICMS)", searchLabel:"Search products (code or color)",
     searchPlaceholder:"e.g. 8J50PE, 7FB90PA, White — comma separated", categoryLabel:"Category", allCat:"All",
     precoCol:"Price", coefNomeTip:"Column name (shown in the table, quote and PDF). Empty = default name.", coefNomeSemBanco:"To rename, first run the database update (migracao-nomes-precos.sql).",
-    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", fabTabela:"Table", fabFoco:"Focus", descMinLbl:"Minimum price discount %", descMinTip:"Discount on the default column that gives the Minimum price (default 15%). Save and publish like the other coefficients.", descMinSemBanco:"migracao-desconto-minimo.sql is not applied yet; 15% applies until then.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
+    liqCol:"Net price", liqSub:"no ICMS, PIS/COFINS, IPI", liqSubCbs:"no ICMS, CBS, IBS", liqTip:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, PIS/COFINS or IPI.", liqTipCbs:"Cost × markup of margin and commission only, from Price (1st column). No ICMS, CBS or IBS.", fabTabela:"Full table", fabFoco:"Mobile layout", descMinLbl:"Minimum price discount %", descMinTip:"Discount on the default column that gives the Minimum price (default 15%). Save and publish like the other coefficients.", descMinSemBanco:"migracao-desconto-minimo.sql is not applied yet; 15% applies until then.", guiaCol:"Minimum price", guiaSub:(nome, p)=> nome + ' −' + p, tierMargem:"(margin)", liqAbrev:"net", liqAbrev26:"net", liqAbrev27:"net", maisCbs:"+ CBS/IBS", maisIpi:"+ IPI", difCol:"Dif", dif2Tip:"Quanto o líquido do Preço mínimo fica acima (+) ou abaixo (−) do líquido da coluna 2026", difTip:"Quanto o líquido da padrão fica acima (+) ou abaixo (−) do líquido da 1ª coluna 2026 (ou da coluna ao lado)",
     guiaTip:"Guide: lowest allowed price — Price with the maximum discount. Management only.",
     guiaMargem:"margin",
     tableCol:"Table", codeCol:"Code", fotoCol:"Photo", colorCol:"Color", ipiCol:"Excise tax (IPI)", costCol:"COGS", itemsSuffix:"items",
@@ -3346,7 +3349,7 @@ function renderCoefTabs(){
   wrap.innerHTML = '';
   // Só as versões de Gerencial: cada uma é um ICMS, e a do Representante
   // sai dela por espelho.
-  Object.keys(DATA.params).filter(k=>k.indexOf('ger') === 0).forEach(key=>{
+  Object.keys(DATA.params).filter(k=>k.indexOf('ger') === 0 && ICMS_TELA.indexOf(icmsOf(k)) >= 0).forEach(key=>{
     const b = document.createElement('button');
     b.className = 'coef-tab' + (state.coefVersion === key ? ' active' : '');
     b.textContent = versionLabelFor(key);
@@ -4664,8 +4667,8 @@ function renderFocoIcms(){
   const campo = document.getElementById('focoIcmsCampo');
   const wrap = document.getElementById('focoIcms');
   if(!campo || !wrap) return;
-  campo.hidden = false;
-  wrap.innerHTML = ICMS_LISTA.map(v=>
+  campo.hidden = ICMS_TELA.length < 2;   // um ICMS só: nada a escolher
+  wrap.innerHTML = ICMS_TELA.map(v=>
     '<button type="button" data-val="'+v+'"'+(v===state.icms ? ' class="active"' : '')+'>'
     + v + '%</button>').join('');
   wrap.querySelectorAll('button').forEach(b=>{
